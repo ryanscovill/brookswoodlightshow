@@ -440,7 +440,6 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .bulb { animation: none; box-shadow: 0 2px 10px 2px currentColor; }
-      #snow { display: none; }
       .action, .btn { transition: none; }
     }
   </style>
@@ -599,9 +598,9 @@
       window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(build, 150); });
     })();
 
-    // Light snowfall (skipped when the user prefers reduced motion)
+    // Light snowfall (sparser and slower when the user prefers reduced motion)
     (function () {
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       var c = document.getElementById('snow');
       var ctx = c.getContext('2d');
       var flakes = [], w, h, dpr;
@@ -611,7 +610,7 @@
         c.width = w * dpr; c.height = h * dpr;
         c.style.width = w + 'px'; c.style.height = h + 'px';
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        var count = Math.round(Math.min(90, w * h / 9000));
+        var count = Math.round(Math.min(70, w * h / 11000) * (calm ? 0.5 : 1));
         flakes = [];
         for (var i = 0; i < count; i++) flakes.push(make(true));
       }
@@ -620,8 +619,8 @@
           x: Math.random() * w,
           y: anyY ? Math.random() * h : -5,
           r: Math.random() * 2.2 + 0.6,
-          s: Math.random() * 0.6 + 0.25,
-          drift: Math.random() * 0.6 - 0.3,
+          s: (Math.random() * 0.6 + 0.25) * (calm ? 0.5 : 1),
+          drift: (Math.random() * 0.6 - 0.3) * (calm ? 0.5 : 1),
           o: Math.random() * 0.5 + 0.35
         };
       }
