@@ -3,376 +3,565 @@
 <meta charset="UTF-8">
 <!--
    Brookswood Light Show: Remote Falcon page (song requests only).
-   Show info, donations, about and social links live on https://brookswoodlightshow.com
+   Styled to match https://brookswoodlightshow.com
    Paste this whole file into the Remote Falcon page editor.
 
-   This HTML template was coded by Rick Harris. Page graphics and layout are designed by Tracy Stram at StramMade3d.com
+   Remote Falcon variables. DON'T MODIFY THESE, and keep each one alone inside its own element
+   (Remote Falcon only swaps an element whose text is exactly the variable):
+   {PLAYLISTS}     - The list of songs viewers can request.
+   {NOW_PLAYING}   - The song playing right now.
+   {NEXT_PLAYLIST} - The next song in the queue.
+   {QUEUE_SIZE}    - How many songs are in the jukebox queue.
+   {QUEUE_DEPTH}   - The maximum queue size you set (this one can sit inside a sentence).
+   {LOCATION_CODE} - The input box for a location code.
+   {JUKEBOX_QUEUE} - The songs currently in the jukebox queue.
 
-   Since this will be embedded in the page, there is no need to add any html or body tags.
-   Simply add and/or modify elements you want and they will be added.
-
-   The following are the variables used to populate your lists so DON'T MODIFY THESE!!:
-   {PLAYLISTS} - Displays the list of your sequences for the viewer to request.
-   {NOW_PLAYING} - Displays the currently playing sequence.
-   {NEXT_PLAYLIST} - Displays the next sequence in the queue.
-   {QUEUE_SIZE} - Displays the current number of songs in the queue when using Jukebox mode.
-   {QUEUE_DEPTH} - Displays the size that you have configured for your queue. This can be used in error messages or your instructions if you want.
-   {LOCATION_CODE} - Displays the input field used to capture the location code.
-   {JUKEBOX_QUEUE} - Displays the list of sequences currently in the jukebox queue.
-
+   Show/hide containers (attributes on a div):
+   {after-hours-message}                - Shown only when the show isn't taking requests.
+   {jukebox-dynamic-container}          - Shown only while requests are open in Jukebox mode.
+   {playlist-voting-dynamic-container}  - Shown only while requests are open in Voting mode.
+   {location-code-dynamic-container}    - Shown only when a location code is required.
 -->
 
-<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
-<link rel="stylesheet" href="https://use.typekit.net/ygm8agc.css">
-<style type="text/css">
-    /** If you want to use any images on your page, they will need to be hoste on a secure site like imgur.com **/
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Poppins:wght@400;500;600;700&display=swap">
 
+<style type="text/css">
     /*******************
-         BASE CONFIG
+         COLOURS (same as brookswoodlightshow.com)
     *******************/
-    * {
-        box-sizing: border-box;
-        font-family: 'poppins';
-        color: white;
-        text-align: center;
-        font-size: 25px;
+    :root {
+        --red: #ac1224;
+        --red-deep: #5e0913;
+        --night: #1a0307;
+        --gold: #e8b53a;
+        --gold-soft: #f6d98b;
+        --ink: #ffffff;
+        --ink-soft: rgba(255, 255, 255, 0.82);
+        --card: rgba(255, 255, 255, 0.07);
+        --card-border: rgba(246, 217, 139, 0.28);
+        --radius: 18px;
     }
 
-    /******
-      BODY
-    *******/
+    /*******************
+         PAGE
+    *******************/
     body {
-        -webkit-background-size: cover;
-        -moz-background-size: cover;
-        -o-background-size: cover;
-        background-size: cover;
-        width: auto;
-        height: 100%;
-        min-height: 900px;
-        background-color: #ac1224;
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        font-family: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background-color: var(--night);
+        background-image:
+            radial-gradient(ellipse 120% 60% at 50% 0%, var(--red) 0%, var(--red-deep) 45%, transparent 80%),
+            linear-gradient(180deg, var(--red-deep) 0%, var(--night) 70%);
+        background-attachment: fixed;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+    }
+
+    .bw-page,
+    .bw-page * {
+        box-sizing: border-box;
+    }
+
+    .bw-page {
+        font-family: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink);
+        line-height: 1.6;
+        font-size: 16px;
+        text-align: center;
+    }
+
+    .main-container {
+        max-width: 720px;
+        margin: 0 auto;
+        width: 100%;
+        padding: 0 16px 32px;
+    }
+
+    .bw-page a,
+    .bw-page a:link,
+    .bw-page a:visited {
+        color: var(--gold-soft);
+    }
+
+    /*******************
+         LIGHT STRING
+    *******************/
+    .bw-lights {
+        display: flex;
+        justify-content: center;
+        gap: 26px;
+        height: 34px;
+        overflow: hidden;
         position: relative;
     }
 
-    /******
-      DIV
-    *******/
-    div {
-        font-size: 11px;
-        line-height: 1.5;
-        text-align: center;
-        color: white;
+    .bw-lights::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 6px;
+        height: 14px;
+        border-bottom: 2px solid #2a2a2a;
+        border-radius: 0 0 50% 50% / 0 0 100% 100%;
     }
 
-    /**************
-       BODY TEXT
-    ***************/
-    .body_text {
-        box-sizing: border-box;
-        margin-top: 10px;
-        margin-left: auto;
-        margin-right: auto;
-        color: white;
-        text-align: center;
+    .bw-lights span {
+        flex: none;
+        width: 12px;
+        height: 20px;
+        margin-top: 14px;
+        border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+        position: relative;
+        animation: bw-twinkle 2.4s ease-in-out infinite;
+    }
+
+    .bw-lights span::before {
+        content: "";
+        position: absolute;
+        top: -5px;
+        left: 3px;
+        width: 6px;
+        height: 6px;
+        background: #333;
+        border-radius: 2px;
+    }
+
+    .bw-lights span:nth-child(4n+1) { background: #ff3b4e; color: #ff3b4e; }
+    .bw-lights span:nth-child(4n+2) { background: #ffd34d; color: #ffd34d; animation-delay: .6s; }
+    .bw-lights span:nth-child(4n+3) { background: #3fd67a; color: #3fd67a; animation-delay: 1.2s; }
+    .bw-lights span:nth-child(4n+4) { background: #4fb3ff; color: #4fb3ff; animation-delay: 1.8s; }
+
+    @keyframes bw-twinkle {
+        0%, 100% { opacity: 1; box-shadow: 0 2px 14px 3px currentColor; }
+        50% { opacity: .45; box-shadow: 0 2px 4px 0 currentColor; }
+    }
+
+    /*******************
+         HEADER
+    *******************/
+    .bw-hero {
+        padding: 22px 0 6px;
+    }
+
+    .bw-title {
+        font-family: "Berkshire Swash", "Poppins", serif;
+        font-weight: 400;
+        font-size: clamp(2.3rem, 10vw, 3.8rem);
+        line-height: 1.1;
+        margin: 0 0 12px;
+        color: var(--ink);
+        text-shadow: 0 0 18px rgba(255, 210, 120, 0.45), 0 3px 0 rgba(0, 0, 0, .35);
+    }
+
+    .bw-page a.bw-pill-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--card-border);
+        background: rgba(0, 0, 0, 0.25);
+        color: var(--gold-soft);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color .15s ease, border-color .15s ease;
+    }
+
+    .bw-page a.bw-pill-link:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: var(--gold-soft);
+    }
+
+    /*******************
+         SECTIONS & CARDS
+    *******************/
+    .bw-divider {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin: 30px 0 8px;
+        color: var(--gold);
+        font-size: 16px;
+        line-height: 1;
+    }
+
+    .bw-divider::before,
+    .bw-divider::after {
+        content: "";
+        height: 1px;
+        flex: 1;
+        max-width: 140px;
+        background: linear-gradient(90deg, transparent, var(--gold));
+    }
+
+    .bw-divider::after {
+        background: linear-gradient(90deg, var(--gold), transparent);
+    }
+
+    .bw-h2 {
+        font-family: "Berkshire Swash", "Poppins", serif;
+        font-weight: 400;
+        font-size: clamp(1.9rem, 8vw, 2.5rem);
+        line-height: 1.15;
+        color: var(--gold);
+        margin: 0 0 10px;
+    }
+
+    .bw-card {
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin: 14px 0 0;
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+
+    .bw-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        margin-bottom: 6px;
+    }
+
+    .bw-sub {
+        margin: 0 auto 6px;
+        max-width: 520px;
+        color: var(--ink-soft);
+        font-size: 15px;
+    }
+
+    .bw-note {
+        margin: 0 auto 16px;
+        max-width: 520px;
+        color: var(--ink-soft);
+        font-size: 13px;
+    }
+
+    /*******************
+         SHOW OFF (after hours)
+    *******************/
+    .bw-offair {
+        margin-top: 24px;
+        padding: 28px 20px;
+    }
+
+    .bw-offair-icon {
+        font-size: 40px;
+        line-height: 1;
+        margin-bottom: 10px;
+    }
+
+    .bw-offair p {
+        margin: 0 auto 12px;
+        max-width: 460px;
+        color: var(--ink-soft);
+        font-size: 15px;
+    }
+
+    .bw-facts {
+        list-style: none;
+        padding: 0;
+        margin: 16px 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .bw-facts li {
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid var(--card-border);
+        border-radius: 999px;
+        padding: 7px 14px;
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .bw-facts strong {
+        color: var(--gold-soft);
+    }
+
+    /*******************
+         BUTTONS
+    *******************/
+    .bw-page a.bw-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50px;
+        padding: 12px 24px;
+        border-radius: 999px;
+        background: #fff;
+        color: var(--red-deep);
+        font-weight: 700;
+        font-size: 16px;
+        text-decoration: none;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+        transition: transform .15s ease, background-color .15s ease;
+    }
+
+    .bw-page a.bw-btn:hover {
+        transform: translateY(-2px);
+        background: var(--gold-soft);
+    }
+
+    /*******************
+         NOW PLAYING & QUEUE
+    *******************/
+    .bw-now {
+        margin-top: 24px;
+        text-align: left;
+    }
+
+    .bw-now-title {
+        display: flow-root;
         font-size: 20px;
-        font-family: 'poppins';
-        font-weight: normal;
+        font-weight: 700;
+        line-height: 1.3;
     }
 
-    /******************
-        INSTRUCTIONS
-    ******************/
-    #instructional-text {
-        margin: auto;
-        width: 90%;
-        color: #ffffff;
-        text-align: center;
-        font-size: 18px;
-        font-family: 'poppins';
+    .bw-now-title .sequence-image {
+        width: 56px;
+        height: 56px;
     }
 
-    /**************
-        FOOTER
-    **************/
-    #footer {
-        margin: auto;
-        width: 100%;
-        color: transparent;
-        text-align: center;
-        font-size: 18px;
+    .bw-next {
+        display: flow-root;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.2);
+        font-size: 16px;
+        font-weight: 600;
     }
 
-    /************************
-        LOCATION CODE TEXT
-    ************************/
-    #location_code_text {
-        margin: auto;
-        width: 90%;
-        color: goldenrod;
-        text-align: center;
-        font-size: 40px;
-        font-family: 'eds-market-upright-script';
+    .bw-queue-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
     }
 
-    /****************************
-        LOCATION CODE CONTAINER
-    ****************************/
-    #location_code_container {
-        margin: auto;
-        width: 100%;
-        color: white;
-        text-align: center;
-        font-size: 18px;
-        font-family: 'poppins';
+    .bw-queue-head .bw-label {
+        margin: 0;
     }
 
-    /************************
-        PLAYLISTS CONTAINER
-    ************************/
+    .bw-badge {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+        padding: 3px 12px;
+        border-radius: 999px;
+        background: rgba(232, 181, 58, 0.18);
+        color: var(--gold-soft);
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .bw-queue {
+        text-align: left;
+        margin-top: 10px;
+        font-size: 15px;
+        max-height: 220px;
+        overflow: auto;
+    }
+
+    .jukebox-queue {
+        display: flow-root;
+        padding: 10px 0;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+    }
+
+    .jukebox-queue:last-child {
+        border-bottom: 0;
+    }
+
+    .jukebox-queue-title {
+        font-weight: 600;
+    }
+
+    .jukebox-queue .sequence-image {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+    }
+
+    /*******************
+         SONG LIST (generated by Remote Falcon)
+    *******************/
     #playlists_container {
-        margin: auto;
-        width: 90%;
-        color: #ffffff;
-        text-align: center;
-        font-size: 18px;
-        font-family: 'poppins';
+        text-align: left;
     }
 
-    /*********************
-        SECTION TITLES - Titles to the different sections of the page
-    *********************/
-    .white-title {
-        box-sizing: border-box;
-        margin-top: 10px;
-        margin-left: auto;
-        margin-right: auto;
-        color: white;
-        text-align: center;
-        font-size: 40px;
-        font-family: 'kari-display-pro';
+    .sequence-image {
+        float: left;
+        width: 46px;
+        height: 46px;
+        object-fit: cover;
+        border-radius: 10px;
+        margin-right: 12px;
     }
 
-    .light-gold-title {
-        box-sizing: border-box;
-        margin-top: 10px;
-        margin-left: auto;
-        margin-right: auto;
-        color: lightgoldenrodyellow;
-        text-align: center;
-        font-size: 30px;
-        font-family: 'kari-pro';
+    .jukebox-list {
+        display: flow-root;
+        width: 100%;
+        text-align: left;
+        margin: 0 0 10px;
+        padding: 14px 16px;
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: 14px;
+        color: var(--ink);
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.35;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
     }
 
-    .gold-title {
-        box-sizing: border-box;
-        margin-top: 10px;
-        margin-left: auto;
-        margin-right: auto;
-        color: goldenrod;
+    /* gold "+" on the right of each song */
+    .jukebox-list::before {
+        content: "+";
+        float: right;
+        width: 32px;
+        height: 32px;
+        margin: 4px 0 0 12px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f3c24d 0%, #d99a17 100%);
+        color: #3a1600;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 32px;
         text-align: center;
-        font-size: 60px;
-        font-family: 'wreath';
     }
 
-    /****************
-        R-TABLE
-    ****************/
+    .jukebox-list:hover {
+        background: rgba(255, 255, 255, 0.13);
+        border-color: var(--gold);
+    }
+
+    .jukebox-list:active {
+        transform: scale(0.98);
+    }
+
+    .jukebox-list:focus-visible,
+    .cell-vote-playlist:focus-visible {
+        outline: 3px solid var(--gold-soft);
+        outline-offset: 2px;
+    }
+
+    .jukebox-list-artist,
+    .cell-vote-playlist-artist {
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--ink-soft);
+        margin-top: 2px;
+    }
+
+    .sequence-unavailable-hint {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--gold-soft);
+    }
+
+    .category-section {
+        padding-bottom: 6px;
+    }
+
+    .category-label {
+        font-family: "Berkshire Swash", "Poppins", serif;
+        font-weight: 400;
+        font-size: 24px;
+        color: var(--gold);
+        text-align: center;
+        padding: 14px 0 8px;
+    }
+
+    /*******************
+         VOTING MODE (only if you switch Remote Falcon to Voting)
+    *******************/
     .rtable {
         display: flex;
         flex-wrap: wrap;
         margin: auto;
         text-align: left;
-        width: 50%;
+        width: 100%;
         padding: 0;
     }
 
-    /**************************
-        VOTING MODE PLAYLIST
-    **************************/
+    .rtable-head {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        padding-bottom: 6px;
+    }
+
     .cell-vote-playlist {
         flex-grow: 1;
-        width: 85%;
+        width: 80%;
         overflow: hidden;
         list-style: none;
-        font-family: 'poppins';
-        font-size: 18px;
+        font-size: 16px;
+        font-weight: 600;
         text-align: left;
-        border: transparent;
-        border-width: 2px 2px 1px 2px;
+        padding: 12px 8px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         cursor: pointer;
     }
 
-    /*****************
-        VOTING MODE
-    *****************/
     .cell-vote {
         flex-grow: 1;
-        width: 15%;
+        width: 20%;
         overflow: hidden;
         list-style: none;
-        font-size: 18px;
-        font-family: 'poppins';
-        border: transparent;
-        border-width: 2px 2px 1px 0px;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--gold-soft);
+        text-align: center;
+        padding: 12px 8px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    /***************************
-        JUKEBOX MODE PLAYLIST
-    ***************************/
-    .jukebox-list {
-        width: 100%;
-        font-size: 24px;
+    /*******************
+         LOCATION CODE (only if you turn location codes on)
+    *******************/
+    #location_code_container input {
+        font-size: 18px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--card-border);
+        color: #222;
+    }
+
+    #submit {
+        background-color: var(--gold);
+        color: #3a1600;
+        padding: 12px 22px;
+        border-radius: 999px;
+        font-size: 16px;
+        font-weight: 700;
         border: none;
         cursor: pointer;
     }
 
     /*******************
-        JUKEBOX QUEUE
-    ********************/
-    .jukebox-queue {
-        text-align: center;
-        font-family: 'poppins';
-        color: white;
-        font-size: 20px;
-    }
-
-    /***************
-        ALBUM ART
-    ***************/
-    .album-art {
-        height: 40px;
-        width: auto;
-        padding-right: 20px;
-    }
-
-    /*******************************
-        JUKEBOX QUEUE CONTAINER
-    *******************************/
-    .jukebox-queue-container {
-        overflow: auto;
-        height: 150px;
-        width: 70%;
-        margin: 0 auto;
-    }
-
-    /***********************
-        AFTER HOURS VIEW
-    ***********************/
-    .after-hours {
-        width: 100%;
-        font-size: 30px;
-        border: none;
-        margin: auto;
-        color: #ffffff;
-    }
-
-    /*************
-        BUTTONS
-    *************/
-    .outline-button {
-        background-color: transparent;
-        border: 2px solid white;
-        border-radius: 10px;
-        color: white;
-        padding: 10px 20px;
-        text-align: center;
-        text-decoration: none;
-        display: inline-block;
-        font-size: 20px;
-        margin: 10px 2px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        font-family: sans-serif;
-        font-weight: normal;
-    }
-
-    .outline-button:hover {
-        background-color: white;
-        color: #ac1224;
-    }
-
-    #submit {
-        background-color: #d60000;
-        padding: 1em;
-        -moz-border-radius: 5px;
-        -webkit-border-radius: 5px;
-        border-radius: 6px;
-        color: #ffffff;
-        font-size: 20px;
-        text-decoration: none;
-        border: none;
-    }
-
-    #submit:hover {
-        border: none;
-        background: #e60000;
-        box-shadow: 0px 0px 1px #777;
-    }
-
-    /********************************
-        REQUEST SUCCESSFUL MESSAGE
-    ********************************/
-    .innerRequestSuccessful {
-        background-color: #009C00;
-        margin: auto;
-        width: 80%;
-        color: #ecf0f1;
-        text-align: center;
-        font-size: 24px;
-    }
-
-    /****************************
-        REQUEST FAILED MESSAGE
-    ****************************/
-    .failed_Info_Box {
-        background-color: #FF7400;
-        margin: auto;
-        width: 80%;
-        color: #ecf0f1;
-        text-align: center;
-        font-size: 24px;
-    }
-
-    /***********************
-        HYPERLINK COLORS
-    ************************/
-    a:link {
-        color: white;
-        background-color: transparent;
-        text-decoration: none;
-    }
-
-    a:visited {
-        color: lightblue;
-        background-color: transparent;
-        text-decoration: none;
-    }
-
-    .category-label {
-        font-size: 24px;
-        font-weight: bold;
-        margin: auto;
-        width: 80%;
-        padding-top: 10px;
-        color: white;
-    }
-
-    .category-section {
-        padding-bottom: 10px;
-    }
-
-    /*********************
-        MAIN CONTAINER
-    *********************/
-    .main-container {
-        max-width: 720px;
-        margin: 0 auto;
-        width: 100%;
-        padding: 0 16px;
-    }
-
-    /*********************
-        ERROR OVERLAYS
-    *********************/
+         POP-UP MESSAGES
+    *******************/
     .error-overlay {
         position: fixed;
         top: 50%;
@@ -380,100 +569,63 @@
         transform: translate(-50%, -50%);
         z-index: 9999;
         width: 90%;
-        max-width: 500px;
+        max-width: 420px;
     }
 
-    /*********************
-        SEPARATOR IMAGE
-    *********************/
-    .separator-img {
-        width: 50%;
-        height: auto;
-        margin: 10px auto;
+    .innerRequestSuccessful,
+    .failed_Info_Box {
+        margin: auto;
+        padding: 20px;
+        border-radius: var(--radius);
+        color: #fff;
+        text-align: center;
+        font-family: "Poppins", system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .innerRequestSuccessful {
+        background: linear-gradient(135deg, #2a9a5a 0%, #1f7a45 100%);
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .failed_Info_Box {
+        background: #2a0a10;
+        border: 2px solid var(--gold);
+    }
+
+    .failed_Info_Box strong {
         display: block;
-    }
-
-    /****************************************
-        LINKS BACK TO brookswoodlightshow.com
-    ****************************************/
-    .back-link,
-    .back-link:link,
-    .back-link:visited {
-        display: inline-block;
-        margin: 6px 0 2px;
-        padding: 8px 18px;
-        border: 2px solid goldenrod;
-        border-radius: 999px;
-        color: lightgoldenrodyellow;
-        font-size: 16px;
-        font-family: 'poppins';
-        text-decoration: none;
-        transition: all 0.3s ease;
-    }
-
-    .back-link:hover {
-        background-color: goldenrod;
-        color: #5e0913;
-    }
-
-    .home-button,
-    .home-button:link,
-    .home-button:visited {
-        display: inline-block;
-        margin: 10px 0 20px;
-        padding: 12px 24px;
-        border-radius: 999px;
-        background-color: #ffffff;
-        color: #ac1224;
+        color: var(--gold-soft);
         font-size: 18px;
-        font-weight: bold;
-        font-family: 'poppins';
-        text-decoration: none;
-        transition: all 0.3s ease;
+        letter-spacing: 0.06em;
+        margin-bottom: 4px;
     }
 
-    .home-button:hover {
-        background-color: lightgoldenrodyellow;
+    /*******************
+         FOOTER
+    *******************/
+    .bw-footer {
+        margin-top: 34px;
     }
 
-    .location-note {
-        margin: 4px auto 0;
-        width: 90%;
-        font-size: 15px;
-        color: #ffffff;
-        opacity: 0.85;
+    .bw-footer p {
+        margin: 0 0 12px;
+        color: var(--ink-soft);
+        font-size: 14px;
     }
 
-    .bottom-links {
-        margin-top: 10px;
-    }
-
-    .bottom-links .body_text {
-        font-size: 16px;
-        opacity: 0.85;
-    }
-
-    @media (max-width: 600px) {
-        .separator-img {
-            width: 100%;
-            margin: 5px auto;
+    @media (prefers-reduced-motion: reduce) {
+        .bw-lights span {
+            animation: none;
+            box-shadow: 0 2px 10px 2px currentColor;
         }
 
-        .white-title {
-            font-size: 32px;
-        }
-
-        .gold-title {
-            font-size: 46px;
-        }
-
-        .rtable,
-        .jukebox-queue-container {
-            width: 100%;
-        }
-
-        #playlists_container {
-            width: 100%;
+        .jukebox-list,
+        .bw-page a.bw-btn {
+            transition: none;
         }
     }
 </style>
@@ -481,148 +633,148 @@
 <!-----END OF STYLE OPTIONS----->
 
 <!-----START OF PAGE DESIGN----->
-<br />
-        <!-- <div style="background-color:black">
-            <div class="white-title" style="font-family:sans-serif;font-weight:bold">NO Power Today, Dec 22</div>
-        </div> -->
+<div class="bw-page">
 
-<div class="main-container">
-    <div class="white-title"> Brookswood Light Show <br />
+    <div class="bw-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
 
-        <!-- Link back to the main site -->
-        <a href="https://brookswoodlightshow.com" class="back-link">&larr; Show info, hours &amp; directions</a>
-        <div class="location-note">Song requests need location permission turned on and only work at the show.</div>
+    <div class="main-container">
 
-        <img src="https://i.imgur.com/lDiXtkp.png" class="separator-img">
+        <!-- Temporary notice: remove the comment marks to show it -->
+        <!--
+        <div class="bw-card" style="border-color: var(--gold); margin-top: 14px;">
+            <strong>No show today, Dec 22: power outage</strong>
+        </div>
+        -->
 
-        <!-- This section will be displayed if your show isn't playing a scheduled playlist-->
-        <!-- {after-hours-message} -->
+        <header class="bw-hero">
+            <h1 class="bw-title">Brookswood Light Show</h1>
+            <a href="https://brookswoodlightshow.com" class="bw-pill-link">&larr; Show info, hours &amp; directions</a>
+        </header>
 
-        <!-- The section below will only display if your show is set for Jukebox mode, there
-  is no need to delete it if you are using the Voting mode, and you might change your
-  mind on the selection method later! -->
+        <!-- ===========================================================
+             SHOW OFF: only shown when the show isn't taking requests
+             =========================================================== -->
+        <div {after-hours-message}>
+            <section class="bw-card bw-offair">
+                <div class="bw-offair-icon" aria-hidden="true">🌙</div>
+                <h2 class="bw-h2">The show is off right now</h2>
+                <p>Song requests open while the show is running.</p>
+                <ul class="bw-facts">
+                    <li>🕓 Nightly <strong>4:30–10 PM</strong></li>
+                    <li>🗓️ Until <strong>Jan 10, 2027</strong></li>
+                    <li>📻 <strong>88.3 FM</strong></li>
+                </ul>
+                <p>Come back during showtime to pick the next song!</p>
+                <a href="https://brookswoodlightshow.com" class="bw-btn">See show info &amp; directions</a>
+            </section>
+        </div>
 
+        <!-- ===========================================================
+             JUKEBOX MODE: now playing, up next and the request queue
+             =========================================================== -->
         <div {jukebox-dynamic-container}>
-            <div class="gold-title"> Playing Now </div>
-            <div class="body_text"> {NOW_PLAYING}<br />
-            </div>
-            <div><img src="https://i.imgur.com/lDiXtkp.png" class="separator-img"></div>
-            <p class="light-gold-title">Next Selection</p>
-            <div class="body_text"> {NEXT_PLAYLIST} </div>
-            <p class="light-gold-title"># Selected Songs</p>
-            <div class="body_text"> {QUEUE_SIZE} </div>
-            <p class="light-gold-title">Current Queue</p>
-            <div style="text-align: center; color: white;font-size: 20px;">
-                <div class="body_text"> {JUKEBOX_QUEUE} </div>
-                <br />
-                <div><img src="https://i.imgur.com/lDiXtkp.png" class="separator-img"></div>
-            </div>
+            <section class="bw-card bw-now">
+                <span class="bw-label">🎶 Playing now</span>
+                <div class="bw-now-title">{NOW_PLAYING}</div>
+                <div class="bw-next">
+                    <span class="bw-label">Up next</span>
+                    <div>{NEXT_PLAYLIST}</div>
+                </div>
+            </section>
+
+            <section class="bw-card">
+                <div class="bw-queue-head">
+                    <span class="bw-label">Request queue</span>
+                    <span class="bw-badge"><span>{QUEUE_SIZE}</span> requested</span>
+                </div>
+                <div class="bw-queue">{JUKEBOX_QUEUE}</div>
+            </section>
         </div>
 
-        <!-- JUKEBOX MODE INSTRUCTIONS -->
-
-        <div class="body_text" id="instructional-text" {jukebox-dynamic-container}>
-            <div class="white-title"> Choose the Next Song</div>
-            Interact with our show! <br />
-            Requests are limited to {QUEUE_DEPTH} songs <br />
-            Select any song that you would like to hear from the list below<br />
-            Songs will be played in the order that they are selected<br>
-            <img src="https://i.imgur.com/lDiXtkp.png" class="separator-img">
+        <!-- JUKEBOX MODE: instructions -->
+        <div {jukebox-dynamic-container}>
+            <div class="bw-divider" aria-hidden="true">★</div>
+            <h2 class="bw-h2">Choose the Next Song</h2>
+            <p class="bw-sub">Tap a song to add it to the queue. Up to {QUEUE_DEPTH} requests can wait in line, and they play in the order they're picked.</p>
+            <p class="bw-note">📍 Location permission must be on, and you need to be at the show.</p>
         </div>
 
-
-        <!-- VOTING MODE INSTRUCTIONS -->
-        <!--
-        <div class="body_text" id="instructional-text" {playlist-voting-dynamic-container}>
-            <div class="white-title">Vote For Your Favorite</div>
-            🎄 Vote for your favorite song from the list below 🎄 <br>
-            🎄 Your vote will be added to the song you choose 🎄 <br />
-            🎄 The song with the most votes will play next 🎄<br />
-            🎄 You can only vote once per round 🎄<br />
-            🎄 Voting will reset when the song with the highest votes starts to play 🎄 <br>
-            <img src="https://i.imgur.com/lDiXtkp.png" class="separator-img">
+        <!-- VOTING MODE: instructions (only shows if Remote Falcon is set to Voting) -->
+        <div {playlist-voting-dynamic-container}>
+            <div class="bw-divider" aria-hidden="true">★</div>
+            <h2 class="bw-h2">Vote for Your Favourite</h2>
+            <p class="bw-sub">Tap a song to vote. The song with the most votes plays next, and you get one vote per round.</p>
+            <p class="bw-note">📍 Location permission must be on, and you need to be at the show.</p>
         </div>
--->
 
-        <!--
-    This is the section for the location code for the viewer to enter, if you have
-    location code enabled.
-  -->
+        <!-- LOCATION CODE: remove the comment marks if you turn location codes on -->
         <!--
         <div {location-code-dynamic-container}>
-            <div id="location_code_text"> Enter the code below to submit a request: </div>
-            <div id="location_code_container"> {LOCATION_CODE} </div>
+            <section class="bw-card">
+                <span class="bw-label">Enter the code shown at the show</span>
+                <div id="location_code_container">{LOCATION_CODE}</div>
+            </section>
         </div>
--->
-        <!-- The section below will only display if your show is set for Voting mode, there
-  is no need to delete it if you are using the Jukebox mode, and you might change your
-  mind on the selection method later! -->
+        -->
 
+        <!-- VOTING MODE: song list -->
         <div {playlist-voting-dynamic-container}>
-            <div class="rtable">
-                <div class="cell-vote-playlist"
-                    style="border: none; font-weight:bold; text-decoration: underline; cursor: text"> Song List </div>
-                <div class="cell-vote" style="border: none; font-weight:bold; text-decoration: underline; cursor: text">
-                    Votes </div>
-            </div>
-            <div class="rtable"> {PLAYLISTS} </div>
+            <section class="bw-card">
+                <div class="rtable">
+                    <div class="cell-vote-playlist rtable-head" style="cursor: text;">Song</div>
+                    <div class="cell-vote rtable-head">Votes</div>
+                </div>
+                <div class="rtable">{PLAYLISTS}</div>
+            </section>
         </div>
 
-        <!-- The section below will only display if your show is set for Jukebox mode -->
-
+        <!-- JUKEBOX MODE: song list -->
         <div {jukebox-dynamic-container}>
-            <div id="playlists_container"> {PLAYLISTS} </div>
+            <div id="playlists_container">{PLAYLISTS}</div>
         </div>
-        <!-- *****************************************
-      The sections below are for the error messages, don't delete them!
-      ************************************* -->
 
+        <!-- *****************************************
+             Pop-up messages. Don't delete these, and keep their ids!
+             ***************************************** -->
         <div id="requestSuccessful" class="error-overlay" style="display: none">
-            <div class="innerRequestSuccessful"> Successfully Added! </div>
+            <div class="innerRequestSuccessful">🎄 Song added to the queue!</div>
         </div>
         <div id="requestFailed" class="error-overlay" style="display: none">
-            <div class="failed_Info_Box"> ERROR <br />
-                An unexpected error has occurred! Sorry for the inconvenience. </div>
+            <div class="failed_Info_Box"><strong>Something went wrong</strong>
+                Sorry, that didn't work. Please try again.</div>
         </div>
         <div id="requestPlaying" class="error-overlay" style="display: none">
-            <div class="failed_Info_Box"> SONG ALREADY REQUESTED <br />
-                The selected song has already been requested. </div>
+            <div class="failed_Info_Box"><strong>Already requested</strong>
+                That song is already in the queue.</div>
         </div>
         <div id="queueFull" class="error-overlay" style="display: none">
-            <div class="failed_Info_Box"> QUEUE FULL<br />
-                The queue is full. The maximum number of request is {QUEUE_DEPTH} </div>
+            <div class="failed_Info_Box"><strong>Queue full</strong>
+                The queue holds {QUEUE_DEPTH} songs. Try again after the next song starts.</div>
         </div>
         <div id="invalidLocation" class="error-overlay" style="display: none">
-            <div class="failed_Info_Box"> INVALID LOCATION <br />
-                You are not located where the show is or didn't allow your location to be identified! </div>
+            <div class="failed_Info_Box"><strong>Location needed</strong>
+                Requests only work at the show. Turn on location permission for this page and try again.</div>
         </div>
         <div id="alreadyVoted" class="error-overlay" style="display: none">
-            <div class="failed_Info_Box"> ALREADY VOTED <br />
-                You can only vote once per round, you will have to wait for the current song to finish before you can
-                vote
-                again. </div>
+            <div class="failed_Info_Box"><strong>Already voted</strong>
+                You get one vote per round. You can vote again when the next song starts.</div>
         </div>
         <div id="alreadyRequested" class="error-overlay" style="display: none">
-            <div class="failed_Info_Box"> ALREADY REQUESTED <br />
-                You can only request once per round, you will have to wait for the current song to finish before you can
-                request
-                again. </div>
+            <div class="failed_Info_Box"><strong>Already requested</strong>
+                You get one request per round. You can pick again when the next song starts.</div>
         </div>
         <div id="invalidLocationCode" class="error-overlay" style="display: none">
-            <div class="failed_Info_Box"> INVALID CODE <br />
-                The code you entered is not correct! </div>
+            <div class="failed_Info_Box"><strong>Wrong code</strong>
+                That code isn't right. Check the sign at the show and try again.</div>
         </div>
+        <!-- end of pop-up messages -->
 
-        <!-- end of error messages -->
-
-        <!-- Link back to the main site -->
-        <img src="https://i.imgur.com/lDiXtkp.png" class="separator-img">
-        <div class="bottom-links">
-            <div class="body_text">Show hours, radio info, phone audio, donations &amp; social media:</div>
-            <a href="https://brookswoodlightshow.com" class="home-button">Visit brookswoodlightshow.com</a>
-        </div>
+        <footer class="bw-footer">
+            <div class="bw-divider" aria-hidden="true">★</div>
+            <p>Show hours, radio info, phone audio, donations &amp; social media</p>
+            <a href="https://brookswoodlightshow.com" class="bw-btn">Visit brookswoodlightshow.com</a>
+        </footer>
     </div>
 </div>
-<div id="footer"> <img src="https://i.imgur.com/Jhr5CsV.png" style="width:100%;"> </div>
 
 </html>
