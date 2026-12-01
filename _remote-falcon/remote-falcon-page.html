@@ -1,0 +1,628 @@
+<!doctype html>
+<html>
+<meta charset="UTF-8">
+<!--
+   Brookswood Light Show: Remote Falcon page (song requests only).
+   Show info, donations, about and social links live on https://brookswoodlightshow.com
+   Paste this whole file into the Remote Falcon page editor.
+
+   This HTML template was coded by Rick Harris. Page graphics and layout are designed by Tracy Stram at StramMade3d.com
+
+   Since this will be embedded in the page, there is no need to add any html or body tags.
+   Simply add and/or modify elements you want and they will be added.
+
+   The following are the variables used to populate your lists so DON'T MODIFY THESE!!:
+   {PLAYLISTS} - Displays the list of your sequences for the viewer to request.
+   {NOW_PLAYING} - Displays the currently playing sequence.
+   {NEXT_PLAYLIST} - Displays the next sequence in the queue.
+   {QUEUE_SIZE} - Displays the current number of songs in the queue when using Jukebox mode.
+   {QUEUE_DEPTH} - Displays the size that you have configured for your queue. This can be used in error messages or your instructions if you want.
+   {LOCATION_CODE} - Displays the input field used to capture the location code.
+   {JUKEBOX_QUEUE} - Displays the list of sequences currently in the jukebox queue.
+
+-->
+
+<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="https://use.typekit.net/ygm8agc.css">
+<style type="text/css">
+    /** If you want to use any images on your page, they will need to be hoste on a secure site like imgur.com **/
+
+    /*******************
+         BASE CONFIG
+    *******************/
+    * {
+        box-sizing: border-box;
+        font-family: 'poppins';
+        color: white;
+        text-align: center;
+        font-size: 25px;
+    }
+
+    /******
+      BODY
+    *******/
+    body {
+        -webkit-background-size: cover;
+        -moz-background-size: cover;
+        -o-background-size: cover;
+        background-size: cover;
+        width: auto;
+        height: 100%;
+        min-height: 900px;
+        background-color: #ac1224;
+        position: relative;
+    }
+
+    /******
+      DIV
+    *******/
+    div {
+        font-size: 11px;
+        line-height: 1.5;
+        text-align: center;
+        color: white;
+    }
+
+    /**************
+       BODY TEXT
+    ***************/
+    .body_text {
+        box-sizing: border-box;
+        margin-top: 10px;
+        margin-left: auto;
+        margin-right: auto;
+        color: white;
+        text-align: center;
+        font-size: 20px;
+        font-family: 'poppins';
+        font-weight: normal;
+    }
+
+    /******************
+        INSTRUCTIONS
+    ******************/
+    #instructional-text {
+        margin: auto;
+        width: 90%;
+        color: #ffffff;
+        text-align: center;
+        font-size: 18px;
+        font-family: 'poppins';
+    }
+
+    /**************
+        FOOTER
+    **************/
+    #footer {
+        margin: auto;
+        width: 100%;
+        color: transparent;
+        text-align: center;
+        font-size: 18px;
+    }
+
+    /************************
+        LOCATION CODE TEXT
+    ************************/
+    #location_code_text {
+        margin: auto;
+        width: 90%;
+        color: goldenrod;
+        text-align: center;
+        font-size: 40px;
+        font-family: 'eds-market-upright-script';
+    }
+
+    /****************************
+        LOCATION CODE CONTAINER
+    ****************************/
+    #location_code_container {
+        margin: auto;
+        width: 100%;
+        color: white;
+        text-align: center;
+        font-size: 18px;
+        font-family: 'poppins';
+    }
+
+    /************************
+        PLAYLISTS CONTAINER
+    ************************/
+    #playlists_container {
+        margin: auto;
+        width: 90%;
+        color: #ffffff;
+        text-align: center;
+        font-size: 18px;
+        font-family: 'poppins';
+    }
+
+    /*********************
+        SECTION TITLES - Titles to the different sections of the page
+    *********************/
+    .white-title {
+        box-sizing: border-box;
+        margin-top: 10px;
+        margin-left: auto;
+        margin-right: auto;
+        color: white;
+        text-align: center;
+        font-size: 40px;
+        font-family: 'kari-display-pro';
+    }
+
+    .light-gold-title {
+        box-sizing: border-box;
+        margin-top: 10px;
+        margin-left: auto;
+        margin-right: auto;
+        color: lightgoldenrodyellow;
+        text-align: center;
+        font-size: 30px;
+        font-family: 'kari-pro';
+    }
+
+    .gold-title {
+        box-sizing: border-box;
+        margin-top: 10px;
+        margin-left: auto;
+        margin-right: auto;
+        color: goldenrod;
+        text-align: center;
+        font-size: 60px;
+        font-family: 'wreath';
+    }
+
+    /****************
+        R-TABLE
+    ****************/
+    .rtable {
+        display: flex;
+        flex-wrap: wrap;
+        margin: auto;
+        text-align: left;
+        width: 50%;
+        padding: 0;
+    }
+
+    /**************************
+        VOTING MODE PLAYLIST
+    **************************/
+    .cell-vote-playlist {
+        flex-grow: 1;
+        width: 85%;
+        overflow: hidden;
+        list-style: none;
+        font-family: 'poppins';
+        font-size: 18px;
+        text-align: left;
+        border: transparent;
+        border-width: 2px 2px 1px 2px;
+        cursor: pointer;
+    }
+
+    /*****************
+        VOTING MODE
+    *****************/
+    .cell-vote {
+        flex-grow: 1;
+        width: 15%;
+        overflow: hidden;
+        list-style: none;
+        font-size: 18px;
+        font-family: 'poppins';
+        border: transparent;
+        border-width: 2px 2px 1px 0px;
+    }
+
+    /***************************
+        JUKEBOX MODE PLAYLIST
+    ***************************/
+    .jukebox-list {
+        width: 100%;
+        font-size: 24px;
+        border: none;
+        cursor: pointer;
+    }
+
+    /*******************
+        JUKEBOX QUEUE
+    ********************/
+    .jukebox-queue {
+        text-align: center;
+        font-family: 'poppins';
+        color: white;
+        font-size: 20px;
+    }
+
+    /***************
+        ALBUM ART
+    ***************/
+    .album-art {
+        height: 40px;
+        width: auto;
+        padding-right: 20px;
+    }
+
+    /*******************************
+        JUKEBOX QUEUE CONTAINER
+    *******************************/
+    .jukebox-queue-container {
+        overflow: auto;
+        height: 150px;
+        width: 70%;
+        margin: 0 auto;
+    }
+
+    /***********************
+        AFTER HOURS VIEW
+    ***********************/
+    .after-hours {
+        width: 100%;
+        font-size: 30px;
+        border: none;
+        margin: auto;
+        color: #ffffff;
+    }
+
+    /*************
+        BUTTONS
+    *************/
+    .outline-button {
+        background-color: transparent;
+        border: 2px solid white;
+        border-radius: 10px;
+        color: white;
+        padding: 10px 20px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 20px;
+        margin: 10px 2px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-family: sans-serif;
+        font-weight: normal;
+    }
+
+    .outline-button:hover {
+        background-color: white;
+        color: #ac1224;
+    }
+
+    #submit {
+        background-color: #d60000;
+        padding: 1em;
+        -moz-border-radius: 5px;
+        -webkit-border-radius: 5px;
+        border-radius: 6px;
+        color: #ffffff;
+        font-size: 20px;
+        text-decoration: none;
+        border: none;
+    }
+
+    #submit:hover {
+        border: none;
+        background: #e60000;
+        box-shadow: 0px 0px 1px #777;
+    }
+
+    /********************************
+        REQUEST SUCCESSFUL MESSAGE
+    ********************************/
+    .innerRequestSuccessful {
+        background-color: #009C00;
+        margin: auto;
+        width: 80%;
+        color: #ecf0f1;
+        text-align: center;
+        font-size: 24px;
+    }
+
+    /****************************
+        REQUEST FAILED MESSAGE
+    ****************************/
+    .failed_Info_Box {
+        background-color: #FF7400;
+        margin: auto;
+        width: 80%;
+        color: #ecf0f1;
+        text-align: center;
+        font-size: 24px;
+    }
+
+    /***********************
+        HYPERLINK COLORS
+    ************************/
+    a:link {
+        color: white;
+        background-color: transparent;
+        text-decoration: none;
+    }
+
+    a:visited {
+        color: lightblue;
+        background-color: transparent;
+        text-decoration: none;
+    }
+
+    .category-label {
+        font-size: 24px;
+        font-weight: bold;
+        margin: auto;
+        width: 80%;
+        padding-top: 10px;
+        color: white;
+    }
+
+    .category-section {
+        padding-bottom: 10px;
+    }
+
+    /*********************
+        MAIN CONTAINER
+    *********************/
+    .main-container {
+        max-width: 720px;
+        margin: 0 auto;
+        width: 100%;
+        padding: 0 16px;
+    }
+
+    /*********************
+        ERROR OVERLAYS
+    *********************/
+    .error-overlay {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 9999;
+        width: 90%;
+        max-width: 500px;
+    }
+
+    /*********************
+        SEPARATOR IMAGE
+    *********************/
+    .separator-img {
+        width: 50%;
+        height: auto;
+        margin: 10px auto;
+        display: block;
+    }
+
+    /****************************************
+        LINKS BACK TO brookswoodlightshow.com
+    ****************************************/
+    .back-link,
+    .back-link:link,
+    .back-link:visited {
+        display: inline-block;
+        margin: 6px 0 2px;
+        padding: 8px 18px;
+        border: 2px solid goldenrod;
+        border-radius: 999px;
+        color: lightgoldenrodyellow;
+        font-size: 16px;
+        font-family: 'poppins';
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .back-link:hover {
+        background-color: goldenrod;
+        color: #5e0913;
+    }
+
+    .home-button,
+    .home-button:link,
+    .home-button:visited {
+        display: inline-block;
+        margin: 10px 0 20px;
+        padding: 12px 24px;
+        border-radius: 999px;
+        background-color: #ffffff;
+        color: #ac1224;
+        font-size: 18px;
+        font-weight: bold;
+        font-family: 'poppins';
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .home-button:hover {
+        background-color: lightgoldenrodyellow;
+    }
+
+    .location-note {
+        margin: 4px auto 0;
+        width: 90%;
+        font-size: 15px;
+        color: #ffffff;
+        opacity: 0.85;
+    }
+
+    .bottom-links {
+        margin-top: 10px;
+    }
+
+    .bottom-links .body_text {
+        font-size: 16px;
+        opacity: 0.85;
+    }
+
+    @media (max-width: 600px) {
+        .separator-img {
+            width: 100%;
+            margin: 5px auto;
+        }
+
+        .white-title {
+            font-size: 32px;
+        }
+
+        .gold-title {
+            font-size: 46px;
+        }
+
+        .rtable,
+        .jukebox-queue-container {
+            width: 100%;
+        }
+
+        #playlists_container {
+            width: 100%;
+        }
+    }
+</style>
+
+<!-----END OF STYLE OPTIONS----->
+
+<!-----START OF PAGE DESIGN----->
+<br />
+        <!-- <div style="background-color:black">
+            <div class="white-title" style="font-family:sans-serif;font-weight:bold">NO Power Today, Dec 22</div>
+        </div> -->
+
+<div class="main-container">
+    <div class="white-title"> Brookswood Light Show <br />
+
+        <!-- Link back to the main site -->
+        <a href="https://brookswoodlightshow.com" class="back-link">&larr; Show info, hours &amp; directions</a>
+        <div class="location-note">Song requests need location permission turned on and only work at the show.</div>
+
+        <img src="https://i.imgur.com/lDiXtkp.png" class="separator-img">
+
+        <!-- This section will be displayed if your show isn't playing a scheduled playlist-->
+        <!-- {after-hours-message} -->
+
+        <!-- The section below will only display if your show is set for Jukebox mode, there
+  is no need to delete it if you are using the Voting mode, and you might change your
+  mind on the selection method later! -->
+
+        <div {jukebox-dynamic-container}>
+            <div class="gold-title"> Playing Now </div>
+            <div class="body_text"> {NOW_PLAYING}<br />
+            </div>
+            <div><img src="https://i.imgur.com/lDiXtkp.png" class="separator-img"></div>
+            <p class="light-gold-title">Next Selection</p>
+            <div class="body_text"> {NEXT_PLAYLIST} </div>
+            <p class="light-gold-title"># Selected Songs</p>
+            <div class="body_text"> {QUEUE_SIZE} </div>
+            <p class="light-gold-title">Current Queue</p>
+            <div style="text-align: center; color: white;font-size: 20px;">
+                <div class="body_text"> {JUKEBOX_QUEUE} </div>
+                <br />
+                <div><img src="https://i.imgur.com/lDiXtkp.png" class="separator-img"></div>
+            </div>
+        </div>
+
+        <!-- JUKEBOX MODE INSTRUCTIONS -->
+
+        <div class="body_text" id="instructional-text" {jukebox-dynamic-container}>
+            <div class="white-title"> Choose the Next Song</div>
+            Interact with our show! <br />
+            Requests are limited to {QUEUE_DEPTH} songs <br />
+            Select any song that you would like to hear from the list below<br />
+            Songs will be played in the order that they are selected<br>
+            <img src="https://i.imgur.com/lDiXtkp.png" class="separator-img">
+        </div>
+
+
+        <!-- VOTING MODE INSTRUCTIONS -->
+        <!--
+        <div class="body_text" id="instructional-text" {playlist-voting-dynamic-container}>
+            <div class="white-title">Vote For Your Favorite</div>
+            🎄 Vote for your favorite song from the list below 🎄 <br>
+            🎄 Your vote will be added to the song you choose 🎄 <br />
+            🎄 The song with the most votes will play next 🎄<br />
+            🎄 You can only vote once per round 🎄<br />
+            🎄 Voting will reset when the song with the highest votes starts to play 🎄 <br>
+            <img src="https://i.imgur.com/lDiXtkp.png" class="separator-img">
+        </div>
+-->
+
+        <!--
+    This is the section for the location code for the viewer to enter, if you have
+    location code enabled.
+  -->
+        <!--
+        <div {location-code-dynamic-container}>
+            <div id="location_code_text"> Enter the code below to submit a request: </div>
+            <div id="location_code_container"> {LOCATION_CODE} </div>
+        </div>
+-->
+        <!-- The section below will only display if your show is set for Voting mode, there
+  is no need to delete it if you are using the Jukebox mode, and you might change your
+  mind on the selection method later! -->
+
+        <div {playlist-voting-dynamic-container}>
+            <div class="rtable">
+                <div class="cell-vote-playlist"
+                    style="border: none; font-weight:bold; text-decoration: underline; cursor: text"> Song List </div>
+                <div class="cell-vote" style="border: none; font-weight:bold; text-decoration: underline; cursor: text">
+                    Votes </div>
+            </div>
+            <div class="rtable"> {PLAYLISTS} </div>
+        </div>
+
+        <!-- The section below will only display if your show is set for Jukebox mode -->
+
+        <div {jukebox-dynamic-container}>
+            <div id="playlists_container"> {PLAYLISTS} </div>
+        </div>
+        <!-- *****************************************
+      The sections below are for the error messages, don't delete them!
+      ************************************* -->
+
+        <div id="requestSuccessful" class="error-overlay" style="display: none">
+            <div class="innerRequestSuccessful"> Successfully Added! </div>
+        </div>
+        <div id="requestFailed" class="error-overlay" style="display: none">
+            <div class="failed_Info_Box"> ERROR <br />
+                An unexpected error has occurred! Sorry for the inconvenience. </div>
+        </div>
+        <div id="requestPlaying" class="error-overlay" style="display: none">
+            <div class="failed_Info_Box"> SONG ALREADY REQUESTED <br />
+                The selected song has already been requested. </div>
+        </div>
+        <div id="queueFull" class="error-overlay" style="display: none">
+            <div class="failed_Info_Box"> QUEUE FULL<br />
+                The queue is full. The maximum number of request is {QUEUE_DEPTH} </div>
+        </div>
+        <div id="invalidLocation" class="error-overlay" style="display: none">
+            <div class="failed_Info_Box"> INVALID LOCATION <br />
+                You are not located where the show is or didn't allow your location to be identified! </div>
+        </div>
+        <div id="alreadyVoted" class="error-overlay" style="display: none">
+            <div class="failed_Info_Box"> ALREADY VOTED <br />
+                You can only vote once per round, you will have to wait for the current song to finish before you can
+                vote
+                again. </div>
+        </div>
+        <div id="alreadyRequested" class="error-overlay" style="display: none">
+            <div class="failed_Info_Box"> ALREADY REQUESTED <br />
+                You can only request once per round, you will have to wait for the current song to finish before you can
+                request
+                again. </div>
+        </div>
+        <div id="invalidLocationCode" class="error-overlay" style="display: none">
+            <div class="failed_Info_Box"> INVALID CODE <br />
+                The code you entered is not correct! </div>
+        </div>
+
+        <!-- end of error messages -->
+
+        <!-- Link back to the main site -->
+        <img src="https://i.imgur.com/lDiXtkp.png" class="separator-img">
+        <div class="bottom-links">
+            <div class="body_text">Show hours, radio info, phone audio, donations &amp; social media:</div>
+            <a href="https://brookswoodlightshow.com" class="home-button">Visit brookswoodlightshow.com</a>
+        </div>
+    </div>
+</div>
+<div id="footer"> <img src="https://i.imgur.com/Jhr5CsV.png" style="width:100%;"> </div>
+
+</html>
