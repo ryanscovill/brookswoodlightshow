@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Brookswood Light Show</title>
+  <meta name="description" content="A free musical Christmas light show in Langley, BC. Over 20,000 synchronized lights, nightly 4:30–10 PM. Tune to 88.3 FM, request a song, and support the Langley Food Bank.">
+  <meta name="theme-color" content="#5e0913">
+
+  <!-- Social share preview -->
+  <meta property="og:title" content="Brookswood Light Show">
+  <meta property="og:description" content="Musical Christmas light show in Langley, BC. Nightly 4:30–10 PM · Tune to 88.3 FM.">
+  <meta property="og:type" content="website">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --red: #ac1224;
+      --red-deep: #5e0913;
+      --night: #1a0307;
+      --gold: #e8b53a;
+      --gold-soft: #f6d98b;
+      --green: #1f7a45;
+      --ink: #ffffff;
+      --ink-soft: rgba(255, 255, 255, 0.82);
+      --card: rgba(255, 255, 255, 0.07);
+      --card-border: rgba(246, 217, 139, 0.28);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      line-height: 1.6;
+      background-color: var(--night);
+      background-image:
+        radial-gradient(ellipse 120% 60% at 50% 0%, var(--red) 0%, var(--red-deep) 45%, transparent 80%),
+        linear-gradient(180deg, var(--red-deep) 0%, var(--night) 70%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--gold-soft); }
+
+    /* ---------- Snow ---------- */
+    #snow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    main, header, footer { position: relative; z-index: 1; }
+
+    .wrap {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* ---------- Light string ---------- */
+    .lights {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 8px;
+      height: 34px;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .lights::before {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 6px;
+      height: 14px;
+      border-bottom: 2px solid #2a2a2a;
+      border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    }
+    .bulb {
+      width: 12px;
+      height: 20px;
+      margin-top: 14px;
+      border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+      position: relative;
+      animation: twinkle 2.4s ease-in-out infinite;
+    }
+    .bulb::before {
+      content: "";
+      position: absolute;
+      top: -5px; left: 3px;
+      width: 6px; height: 6px;
+      background: #333;
+      border-radius: 2px;
+    }
+    .bulb:nth-child(4n+1) { background: #ff3b4e; color: #ff3b4e; }
+    .bulb:nth-child(4n+2) { background: #ffd34d; color: #ffd34d; animation-delay: .6s; }
+    .bulb:nth-child(4n+3) { background: #3fd67a; color: #3fd67a; animation-delay: 1.2s; }
+    .bulb:nth-child(4n+4) { background: #4fb3ff; color: #4fb3ff; animation-delay: 1.8s; }
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; box-shadow: 0 2px 14px 3px currentColor; }
+      50% { opacity: .45; box-shadow: 0 2px 4px 0 currentColor; }
+    }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      text-align: center;
+      padding: 28px 0 8px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--card-border);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+    h1 {
+      font-family: "Berkshire Swash", "Poppins", serif;
+      font-weight: 400;
+      font-size: clamp(2.5rem, 11vw, 4.6rem);
+      line-height: 1.1;
+      margin: 4px 0 10px;
+      text-shadow: 0 0 18px rgba(255, 210, 120, 0.45), 0 3px 0 rgba(0,0,0,.35);
+    }
+    .address {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      font-weight: 500;
+      font-size: 1.05rem;
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(255,255,255,.5);
+      padding-bottom: 2px;
+    }
+    .address:hover { color: var(--gold-soft); border-color: var(--gold-soft); }
+    .address svg { width: 18px; height: 18px; flex: none; }
+
+    .quick-facts {
+      list-style: none;
+      padding: 0;
+      margin: 22px 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .quick-facts li {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .quick-facts strong { color: var(--gold-soft); font-weight: 700; }
+
+    /* ---------- Action cards ---------- */
+    .actions {
+      display: grid;
+      gap: 14px;
+      margin: 32px 0 8px;
+    }
+    @media (min-width: 620px) {
+      .actions { grid-template-columns: 1fr 1fr; }
+    }
+    .action {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--ink);
+      min-height: 96px;
+      transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .action:active { transform: scale(0.98); }
+    .action:hover { transform: translateY(-2px); }
+    .action:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
+    .action .icon {
+      flex: none;
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .action .icon svg { width: 28px; height: 28px; }
+    .action .label { display: block; font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+    .action .sub { display: block; font-size: 0.9rem; opacity: .88; margin-top: 2px; line-height: 1.35; }
+    .action .chev { margin-left: auto; flex: none; width: 22px; height: 22px; opacity: .8; }
+
+    .action.primary {
+      background: linear-gradient(135deg, #f3c24d 0%, #d99a17 100%);
+      color: #3a1600;
+      box-shadow: 0 8px 26px rgba(232, 181, 58, 0.35);
+    }
+    .action.primary .icon { background: rgba(255, 255, 255, 0.45); }
+    .action.primary:hover { box-shadow: 0 12px 32px rgba(232, 181, 58, 0.5); }
+
+    .action.secondary {
+      background: linear-gradient(135deg, #2a9a5a 0%, var(--green) 100%);
+      box-shadow: 0 8px 26px rgba(31, 122, 69, 0.35);
+    }
+    .action.secondary:hover { box-shadow: 0 12px 32px rgba(31, 122, 69, 0.5); }
+
+    .note {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+      margin: 6px 0 0;
+    }
+
+    /* ---------- Sections ---------- */
+    section { padding: 34px 0 6px; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      color: var(--gold);
+    }
+    .divider::before, .divider::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      max-width: 140px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+    .divider::after { background: linear-gradient(90deg, var(--gold), transparent); }
+    .divider svg { width: 18px; height: 18px; }
+
+    h2 {
+      font-family: "Berkshire Swash", "Poppins", serif;
+      font-weight: 400;
+      font-size: clamp(2rem, 8.5vw, 2.6rem);
+      color: var(--gold);
+      text-align: center;
+      margin: 0 0 18px;
+      line-height: 1.1;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    .info-grid {
+      display: grid;
+      gap: 12px;
+    }
+    @media (min-width: 620px) {
+      .info-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .info-item {
+      text-align: center;
+      padding: 20px 14px;
+    }
+    .info-item .k {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--gold-soft);
+    }
+    .info-item .v {
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-top: 6px;
+    }
+    .info-item .d { font-size: 0.88rem; color: var(--ink-soft); margin-top: 4px; }
+
+    .tips {
+      margin-top: 12px;
+    }
+    .tips h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      color: var(--gold-soft);
+    }
+    .tips .tip-lead { margin: 0 0 10px; color: var(--ink-soft); }
+    .tips .tip-lead strong { color: var(--ink); }
+    .tips ul { margin: 0; padding-left: 1.2em; color: var(--ink-soft); }
+    .tips li { margin: 4px 0; }
+
+    .about p {
+      margin: 0 0 12px;
+      color: var(--ink-soft);
+      font-size: 1rem;
+    }
+    .about p:last-child { margin-bottom: 0; }
+
+    .features {
+      list-style: none;
+      padding: 0;
+      margin: 16px 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .features li {
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(172, 18, 36, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .donate {
+      text-align: center;
+    }
+    .donate p { margin: 0 0 18px; color: var(--ink-soft); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 52px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      color: var(--red-deep);
+      background: #fff;
+      box-shadow: 0 6px 20px rgba(0,0,0,.25);
+      transition: transform .15s ease, background-color .15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); background: var(--gold-soft); }
+    .btn:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
+    .btn svg { width: 20px; height: 20px; }
+
+    .btn.outline {
+      background: transparent;
+      color: var(--ink);
+      border: 2px solid rgba(255,255,255,.7);
+      box-shadow: none;
+    }
+    .btn.outline:hover { background: rgba(255,255,255,.1); color: var(--gold-soft); border-color: var(--gold-soft); }
+
+    .social {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .map-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    /* ---------- Footer ---------- */
+    footer {
+      text-align: center;
+      padding: 40px 0 calc(28px + env(safe-area-inset-bottom));
+      font-size: 0.85rem;
+      color: rgba(255,255,255,.6);
+    }
+    footer p { margin: 4px 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .bulb { animation: none; box-shadow: 0 2px 10px 2px currentColor; }
+      #snow { display: none; }
+      .action, .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <div class="lights" aria-hidden="true" id="lights"></div>
+
+  <header class="wrap hero">
+    <h1>Brookswood Light Show</h1>
+    <a class="address" href="https://www.google.com/maps/search/?api=1&amp;query=3624+197+ST,+Langley,+BC" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.1 7-12.5A7 7 0 0 0 5 9.5C5 14.9 12 22 12 22z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      3624 197 St, Langley, BC
+    </a>
+
+    <ul class="quick-facts">
+      <li>🕓 Nightly <strong>4:30–10 PM</strong></li>
+      <li>📻 Tune to <strong>88.3 FM</strong></li>
+      <li>🗓️ Until <strong>Jan 10, 2027</strong></li>
+    </ul>
+  </header>
+
+  <main class="wrap">
+    <!-- Primary actions -->
+    <div class="actions">
+      <a class="action primary" href="https://brookswoodlightshow.remotefalcon.com/remote-falcon" target="_blank" rel="noopener">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </span>
+        <span>
+          <span class="label">Request a Song</span>
+          <span class="sub">Pick what plays next on the show</span>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+
+      <a class="action secondary" href="https://player.pulsemesh.io/" target="_blank" rel="noopener">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+        </span>
+        <span>
+          <span class="label">Listen on Your Phone</span>
+          <span class="sub">Play the show audio on your device</span>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+    </div>
+    <p class="note">📍 Both need location permission turned on, and only work when you're at the show.</p>
+
+    <!-- Show info -->
+    <section id="info" aria-labelledby="info-h">
+      <div class="divider" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></div>
+      <h2 id="info-h">Show Info</h2>
+
+      <div class="info-grid">
+        <div class="card info-item">
+          <div class="k">Showtimes</div>
+          <div class="v">4:30–10 PM</div>
+          <div class="d">Every day</div>
+        </div>
+        <div class="card info-item">
+          <div class="k">Season</div>
+          <!-- UPDATE each season -->
+          <div class="v">Until Jan 10</div>
+          <div class="d">2027</div>
+        </div>
+        <div class="card info-item">
+          <div class="k">Radio</div>
+          <div class="v">88.3 FM</div>
+          <div class="d">Newer cars may lag behind the lights, see below</div>
+        </div>
+      </div>
+
+      <div class="card tips">
+        <h3>Audio not in sync?</h3>
+        <p class="tip-lead"><strong>Many newer cars play FM radio a few seconds behind the lights.</strong> Their digital radio processing adds a delay, so the music won't line up with the show.</p>
+        <ul>
+          <li>Use <a href="https://player.pulsemesh.io/" target="_blank" rel="noopener">Listen on Your Phone</a> instead to stream the show audio in sync.</li>
+          <li>Turn on location permission when your browser asks. The player and song requests only work at the show.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section id="about" aria-labelledby="about-h">
+      <div class="divider" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></div>
+      <h2 id="about-h">About Our Show</h2>
+      <div class="card about">
+        <p>Experience a musical light show every night from 4:30 to 10 PM until January 10, 2027. Tune your radio to 88.3 FM to hear Christmas songs set to over 20,000 synchronized lights.</p>
+        <p>Layered effects light up a 15-foot megatree, spotlights, a matrix screen, singing characters and lots of festive props. Come see it and get into the Christmas spirit!</p>
+        <ul class="features" aria-label="Show highlights">
+          <li>✨ 20,000+ lights</li>
+          <li>🎄 15-ft megatree</li>
+          <li>📺 Matrix screen</li>
+          <li>🎤 Singing characters</li>
+          <li>🔦 Spotlights</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Donations -->
+    <section id="donate" aria-labelledby="donate-h">
+      <div class="divider" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></div>
+      <h2 id="donate-h">Donations</h2>
+      <div class="card donate">
+        <p>The show is free. We collect donations for the <strong>Langley Food Bank</strong>: cash at the show, or online.</p>
+        <a class="btn" href="https://www.canadahelps.org/en/dn/9240" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2 0 3.4 1.1 4.2 2.4h2.4c.8-1.3 2.2-2.4 4.2-2.4 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>
+          Donate to Langley Food Bank
+        </a>
+      </div>
+    </section>
+
+    <!-- Getting here + Social -->
+    <section id="follow" aria-labelledby="follow-h">
+      <div class="divider" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg></div>
+      <h2 id="follow-h">Follow Us</h2>
+      <div class="social">
+        <a class="btn outline" href="https://www.facebook.com/brookswood.light.show" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07z"/></svg>
+          Facebook
+        </a>
+        <a class="btn outline" href="https://www.instagram.com/brookswoodlightshow/" target="_blank" rel="noopener" aria-label="Instagram @brookswoodlightshow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1" fill="currentColor" stroke="none"/></svg>
+          @brookswoodlightshow
+        </a>
+        <a class="btn outline" href="https://www.google.com/maps/dir/?api=1&amp;destination=3624+197+ST,+Langley,+BC" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+          Get Directions
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>Brookswood Light Show · 3624 197 St, Langley, BC</p>
+    <p>Please be kind to our neighbours: drive slowly, dim your headlights and don't block driveways.</p>
+  </footer>
+
+  <script>
+    // Light string: add bulbs to fill the screen width
+    (function () {
+      var el = document.getElementById('lights');
+      function build() {
+        var n = Math.max(8, Math.floor(window.innerWidth / 38));
+        el.innerHTML = '';
+        for (var i = 0; i < n; i++) {
+          var b = document.createElement('span');
+          b.className = 'bulb';
+          el.appendChild(b);
+        }
+      }
+      build();
+      var t;
+      window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(build, 150); });
+    })();
+
+    // Light snowfall (skipped when the user prefers reduced motion)
+    (function () {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var c = document.getElementById('snow');
+      var ctx = c.getContext('2d');
+      var flakes = [], w, h, dpr;
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth; h = window.innerHeight;
+        c.width = w * dpr; c.height = h * dpr;
+        c.style.width = w + 'px'; c.style.height = h + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var count = Math.round(Math.min(90, w * h / 9000));
+        flakes = [];
+        for (var i = 0; i < count; i++) flakes.push(make(true));
+      }
+      function make(anyY) {
+        return {
+          x: Math.random() * w,
+          y: anyY ? Math.random() * h : -5,
+          r: Math.random() * 2.2 + 0.6,
+          s: Math.random() * 0.6 + 0.25,
+          drift: Math.random() * 0.6 - 0.3,
+          o: Math.random() * 0.5 + 0.35
+        };
+      }
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+        for (var i = 0; i < flakes.length; i++) {
+          var f = flakes[i];
+          f.y += f.s; f.x += f.drift;
+          if (f.y > h + 5 || f.x < -5 || f.x > w + 5) flakes[i] = make(false);
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,' + f.o + ')';
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+      tick();
+    })();
+  </script>
+</body>
+</html>
