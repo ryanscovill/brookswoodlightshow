@@ -5,3 +5,8 @@ workers_dev = true
 
 # Secret (never in this file): HA_WEBHOOK_URL = the Home Assistant webhook address.
 #   npx wrangler secret bulk <path to speakers.env>
+
+# Remembers when the speakers switch off, so every visitor sees the same countdown.
+[[kv_namespaces]]
+binding = "SPEAKER_STATE"
+id = "9d87687580ba446aba4603e8ec4cdeaf"

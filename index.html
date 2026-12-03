@@ -302,9 +302,32 @@
     .action.speakers .label { font-size: 0.98rem; font-weight: 600; color: var(--ink); }
     .action.speakers .sub { font-size: 0.82rem; margin-top: 1px; }
     .action.speakers:hover { background: rgba(0, 0, 0, 0.32); box-shadow: inset 0 0 0 1px var(--card-border); }
+    .action.speakers { position: relative; overflow: hidden; }
     .action.speakers.on {
       background: rgba(31, 122, 69, 0.35);
       box-shadow: inset 0 0 0 1px rgba(63, 214, 122, 0.4);
+    }
+    /* Countdown until the speakers switch off: the time on the right, and a bar that shrinks along the bottom */
+    .action.speakers .timer {
+      margin-left: auto;
+      flex: none;
+      font-size: 1.3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .action.speakers .bar {
+      position: absolute;
+      left: 0; bottom: 0;
+      height: 3px;
+      width: 0;
+      background: #3fd67a;
+      transition: width 1s linear;
+    }
+    .action.speakers.confirm { animation: speakers-confirm 1.2s ease-out; }
+    @keyframes speakers-confirm {
+      0% { box-shadow: inset 0 0 0 2px #3fd67a, 0 0 0 0 rgba(63, 214, 122, 0.7); }
+      100% { box-shadow: inset 0 0 0 1px rgba(63, 214, 122, 0.4), 0 0 0 16px rgba(63, 214, 122, 0); }
     }
     .action.speakers:disabled {
       cursor: default;
@@ -486,6 +509,7 @@
       html { scroll-behavior: auto; }
       .bulb { animation: none; box-shadow: 0 2px 10px 2px currentColor; }
       .action, .btn { transition: none; }
+      .action.speakers.confirm { animation: none; }
     }
   </style>
 </head>
@@ -540,9 +564,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
         </span>
         <span>
-          <span class="label">Play on the Outside Speakers</span>
+          <span class="label" id="speakers-label">Play on the Outside Speakers</span>
           <span class="sub" id="speakers-sub" aria-live="polite">Turns on the speakers at the show for 10 minutes</span>
         </span>
+        <span class="timer" id="speakers-timer" role="timer" hidden></span>
+        <span class="bar" id="speakers-bar" aria-hidden="true"></span>
       </button>
     </div>
     <p class="note">📍 Song requests and phone audio need location permission turned on, and only work when you're at the show.</p>
@@ -657,21 +683,29 @@
 
     // Outside speakers button: asks the Cloudflare Worker (_worker/speakers.js) to switch the speakers on.
     // The Worker and Home Assistant enforce the hours; the check here only saves a pointless press.
+    // The Worker also says how long the speakers stay on, so everyone at the show sees the same countdown.
     (function () {
       // Hidden until the outside speakers are connected. To show the button again, set this to the Worker's
       // address: https://brookswood-speakers.ryans797.workers.dev/
       var SPEAKER_API = '';
       var OPEN_MINUTE = 17 * 60 + 30, CLOSE_MINUTE = 21 * 60;   // 5:30-9 PM show time; keep in step with the Worker
       var ON_MINUTES = 10;
+      var IDLE_LABEL = 'Play on the Outside Speakers';
+      var ON_LABEL = 'Outside speakers are on';
       var IDLE = 'Turns on the speakers at the show for ' + ON_MINUTES + ' minutes';
       var CLOSED = 'Available nightly 5:30–9 PM';
 
       var btn = document.getElementById('speakers');
+      var label = document.getElementById('speakers-label');
       var sub = document.getElementById('speakers-sub');
+      var timer = document.getElementById('speakers-timer');
+      var bar = document.getElementById('speakers-bar');
       if (!SPEAKER_API || !btn) return;
       btn.hidden = false;
 
-      var onUntil = 0, busy = false, messageUntil = 0;
+      var offAt = 0;          // this device's clock time when the speakers switch off (0 = off)
+      var busy = false;
+      var messageUntil = 0;   // a one-off message (confirmation or error) stays in the small line until then
 
       function isOpen() {
         try {
@@ -683,50 +717,87 @@
         } catch (e) { return true; }   // can't tell the time: let the Worker decide
       }
 
+      function clock(ms) {
+        var s = Math.ceil(ms / 1000);
+        return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+      }
+
+      function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+
+      // Runs every second: draws the button from offAt / busy / messageUntil.
       function show() {
         var now = Date.now();
-        var on = now < onUntil;
+        var left = offAt - now;
+        var on = left > 0;
+        if (!on) offAt = 0;
         btn.classList.toggle('on', on);
-        if (busy) return;
+        setText(label, on ? ON_LABEL : IDLE_LABEL);
+        timer.hidden = !on;
         if (on) {
-          var left = Math.ceil((onUntil - now) / 60000);
-          sub.textContent = '🔊 Speakers are on for about ' + left + ' more minute' + (left === 1 ? '' : 's') + '. Tap to add time.';
-          btn.disabled = false;
-        } else if (now < messageUntil) {
+          setText(timer, clock(left));
+          timer.setAttribute('aria-label', 'Turns off in ' + clock(left));
+          bar.style.width = Math.min(100, left / (ON_MINUTES * 60000) * 100) + '%';
+        } else {
+          bar.style.width = '0';
+        }
+        if (busy) return;
+        if (now < messageUntil) { btn.disabled = false; return; }
+        if (on) {
+          setText(sub, 'Turns off when the timer ends. Tap to add time.');
           btn.disabled = false;
         } else {
           var open = isOpen();
-          sub.textContent = open ? IDLE : CLOSED;
+          setText(sub, open ? IDLE : CLOSED);
           btn.disabled = !open;
         }
       }
 
-      function say(text) { sub.textContent = text; messageUntil = Date.now() + 8000; }
+      function say(text, ms) { setText(sub, text); messageUntil = Date.now() + (ms || 8000); }
+
+      function setRemaining(ms) { offAt = ms > 0 ? Date.now() + ms : 0; }
+
+      // Ask the Worker whether the speakers are already on (someone else may have pressed).
+      function sync() {
+        if (busy || document.hidden || !isOpen()) return;
+        fetch(SPEAKER_API, { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { if (!busy && typeof d.remaining_ms === 'number') { setRemaining(d.remaining_ms); show(); } })
+          .catch(function () {});
+      }
 
       btn.addEventListener('click', function () {
         if (busy) return;
         busy = true;
         btn.disabled = true;
-        sub.textContent = 'Turning the speakers on…';
+        setText(sub, 'Turning the speakers on…');
         fetch(SPEAKER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
           .then(function (r) { return r.json(); })
           .then(function (d) {
             busy = false;
-            if (d.ok) { onUntil = Date.now() + (d.minutes || ON_MINUTES) * 60000; }
-            else if (d.reason === 'closed') { onUntil = 0; say(CLOSED); }
+            if (d.ok) {
+              setRemaining(typeof d.remaining_ms === 'number' ? d.remaining_ms : (d.minutes || ON_MINUTES) * 60000);
+              say('✓ Done! The music is playing on the outside speakers.', 6000);
+              btn.classList.remove('confirm');
+              void btn.offsetWidth;            // restart the flash if it is still running
+              btn.classList.add('confirm');
+            }
+            else if (d.reason === 'closed') { offAt = 0; say(CLOSED); }
             else if (d.reason === 'slow_down') { say('Just a moment, then try again.'); }
-            else { say('That didn\'t work. Please try again in a minute.'); }
+            else { say('✕ That didn\'t work. Please try again in a minute.'); }
             show();
           })
           .catch(function () {
             busy = false;
-            say('That didn\'t work. Check your connection and try again.');
+            say('✕ That didn\'t work. Check your connection and try again.');
             show();
           });
       });
 
       show();
-      setInterval(show, 15000);
+      sync();
+      setInterval(show, 1000);
+      setInterval(sync, 60000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) { show(); sync(); } });
     })();
 
     // Light snowfall (sparser and slower when the user prefers reduced motion)

@@ -4,8 +4,11 @@
 // for 10 minutes. The Home Assistant address is the secret HA_WEBHOOK_URL, so it never appears in the page.
 // Home Assistant checks the hours again and that the show is playing, so this Worker is not the only guard.
 //
-//   GET  /  -> { open: true|false }                 is the button usable right now?
-//   POST /  -> { ok: true, minutes: 10 }            speakers switched on
+// The time the speakers switch off is kept in the SPEAKER_STATE store, so every visitor sees the same countdown.
+// Times go out as "milliseconds left", not clock times, so a phone with a wrong clock still counts down right.
+//
+//   GET  /  -> { open: true|false, remaining_ms: N }          N = 0 when the speakers are off
+//   POST /  -> { ok: true, minutes: 10, remaining_ms: N }      speakers switched on
 //              { ok: false, reason: "closed" | "slow_down" | "error" }
 //
 // Deploy: see README.md ("Outside speakers button").
@@ -13,19 +16,31 @@
 const ALLOWED_ORIGINS = ["https://brookswoodlightshow.com", "https://www.brookswoodlightshow.com"];
 const TIME_ZONE = "America/Vancouver";
 const OPEN_MINUTE = 17 * 60 + 30;   // 5:30 PM  (keep in step with index.html and the Home Assistant automation)
-const CLOSE_MINUTE = 21 * 60;       // 9:00 PM
+const CLOSE_MINUTE = 21 * 60;       // 9:00 PM: Home Assistant switches the speakers off then, whatever is left
 const ON_MINUTES = 10;
 const PRESS_GAP_MS = 10 * 1000;     // one press per visitor every 10 s
+const STATE_KEY = "on_until";
 
 const lastPress = new Map();        // per Worker instance; a light brake, not a hard limit
 
-function isOpen(now = new Date()) {
+// Milliseconds since local midnight at the show.
+function msOfDay(now) {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
   }).formatToParts(now);
   const get = (type) => Number(parts.find((p) => p.type === type).value);
-  const minute = get("hour") * 60 + get("minute");
-  return minute >= OPEN_MINUTE && minute < CLOSE_MINUTE;
+  return ((get("hour") * 60 + get("minute")) * 60 + get("second")) * 1000;
+}
+
+function isOpen(now) {
+  const ms = msOfDay(now);
+  return ms >= OPEN_MINUTE * 60000 && ms < CLOSE_MINUTE * 60000;
+}
+
+async function remainingMs(env, now) {
+  if (!env.SPEAKER_STATE || !isOpen(now)) return 0;
+  const until = Number(await env.SPEAKER_STATE.get(STATE_KEY)) || 0;
+  return Math.max(0, until - now.getTime());
 }
 
 function reply(body, status, origin) {
@@ -42,19 +57,23 @@ function reply(body, status, origin) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+    const now = new Date();
 
     if (request.method === "OPTIONS") return reply(null, 204, origin);
-    if (request.method === "GET") return reply({ open: isOpen() }, 200, origin);
+    if (request.method === "GET") {
+      return reply({ open: isOpen(now), remaining_ms: await remainingMs(env, now) }, 200, origin);
+    }
     if (request.method !== "POST") return reply({ ok: false, reason: "error" }, 405, origin);
 
     if (!ALLOWED_ORIGINS.includes(origin)) return reply({ ok: false, reason: "error" }, 403, origin);
-    if (!isOpen()) return reply({ ok: false, reason: "closed" }, 200, origin);
+    if (!isOpen(now)) return reply({ ok: false, reason: "closed" }, 200, origin);
 
     const who = request.headers.get("CF-Connecting-IP") || "unknown";
-    const now = Date.now();
-    if (now - (lastPress.get(who) || 0) < PRESS_GAP_MS) return reply({ ok: false, reason: "slow_down" }, 429, origin);
+    if (now.getTime() - (lastPress.get(who) || 0) < PRESS_GAP_MS) {
+      return reply({ ok: false, reason: "slow_down" }, 429, origin);
+    }
     if (lastPress.size > 5000) lastPress.clear();
-    lastPress.set(who, now);
+    lastPress.set(who, now.getTime());
 
     if (!env.HA_WEBHOOK_URL) return reply({ ok: false, reason: "error" }, 500, origin);
     try {
@@ -67,6 +86,15 @@ export default {
     } catch (err) {
       return reply({ ok: false, reason: "error" }, 502, origin);
     }
-    return reply({ ok: true, minutes: ON_MINUTES }, 200, origin);
+
+    // On for ON_MINUTES from now, but never past closing time.
+    const untilClose = CLOSE_MINUTE * 60000 - msOfDay(now);
+    const remaining = Math.min(ON_MINUTES * 60000, untilClose);
+    if (env.SPEAKER_STATE) {
+      try {
+        await env.SPEAKER_STATE.put(STATE_KEY, String(now.getTime() + remaining), { expirationTtl: 3600 });
+      } catch (err) { /* the speakers are on; only the shared countdown is lost */ }
+    }
+    return reply({ ok: true, minutes: ON_MINUTES, remaining_ms: remaining }, 200, origin);
   },
 };
