@@ -658,7 +658,9 @@
     // Outside speakers button: asks the Cloudflare Worker (_worker/speakers.js) to switch the speakers on.
     // The Worker and Home Assistant enforce the hours; the check here only saves a pointless press.
     (function () {
-      var SPEAKER_API = 'https://brookswood-speakers.ryans797.workers.dev/';   // the Worker's address (empty = button hidden)
+      // Hidden until the outside speakers are connected. To show the button again, set this to the Worker's
+      // address: https://brookswood-speakers.ryans797.workers.dev/
+      var SPEAKER_API = '';
       var OPEN_MINUTE = 17 * 60 + 30, CLOSE_MINUTE = 21 * 60;   // 5:30-9 PM show time; keep in step with the Worker
       var ON_MINUTES = 10;
       var IDLE = 'Turns on the speakers at the show for ' + ON_MINUTES + ' minutes';
