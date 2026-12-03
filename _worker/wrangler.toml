@@ -1,0 +1,7 @@
+name = "brookswood-speakers"
+main = "speakers.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Secret (never in this file): HA_WEBHOOK_URL = the Home Assistant webhook address.
+#   npx wrangler secret bulk <path to speakers.env>

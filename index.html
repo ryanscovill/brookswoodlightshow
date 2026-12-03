@@ -279,6 +279,34 @@
     }
     .action.secondary:hover { box-shadow: 0 12px 32px rgba(31, 122, 69, 0.5); }
 
+    /* Outside speakers: a real button (it does something here, it isn't a link) */
+    button.action {
+      font: inherit;
+      text-align: left;
+      border: 0;
+      width: 100%;
+      cursor: pointer;
+    }
+    .action.speakers {
+      background: linear-gradient(135deg, #c9263a 0%, #8f0f1e 100%);
+      box-shadow: 0 8px 26px rgba(172, 18, 36, 0.4), inset 0 0 0 1px var(--card-border);
+    }
+    .action.speakers:hover { box-shadow: 0 12px 32px rgba(172, 18, 36, 0.55), inset 0 0 0 1px var(--card-border); }
+    .action.speakers.on {
+      background: linear-gradient(135deg, #2a9a5a 0%, var(--green) 100%);
+      box-shadow: 0 8px 26px rgba(31, 122, 69, 0.35);
+    }
+    .action.speakers:disabled {
+      cursor: default;
+      opacity: .6;
+      transform: none;
+      box-shadow: inset 0 0 0 1px var(--card-border);
+      background: rgba(0, 0, 0, 0.25);
+    }
+    @media (min-width: 620px) {
+      .action.speakers { grid-column: 1 / -1; }
+    }
+
     .note {
       text-align: center;
       font-size: 0.85rem;
@@ -495,8 +523,19 @@
         </span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
       </a>
+
+      <!-- Shown by the script below once SPEAKER_API is set -->
+      <button class="action speakers" id="speakers" type="button" hidden>
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </span>
+        <span>
+          <span class="label">Play on the Outside Speakers</span>
+          <span class="sub" id="speakers-sub" aria-live="polite">Turns on the speakers at the show for 10 minutes</span>
+        </span>
+      </button>
     </div>
-    <p class="note">📍 Both need location permission turned on, and only work when you're at the show.</p>
+    <p class="note">📍 Song requests and phone audio need location permission turned on, and only work when you're at the show.</p>
 
     <!-- Show info -->
     <section id="info" aria-labelledby="info-h">
@@ -604,6 +643,78 @@
       build();
       var t;
       window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(build, 150); });
+    })();
+
+    // Outside speakers button: asks the Cloudflare Worker (_worker/speakers.js) to switch the speakers on.
+    // The Worker and Home Assistant enforce the hours; the check here only saves a pointless press.
+    (function () {
+      var SPEAKER_API = '';   // the Worker's address, e.g. https://brookswood-speakers.NAME.workers.dev/ (empty = button hidden)
+      var OPEN_MINUTE = 17 * 60 + 30, CLOSE_MINUTE = 21 * 60;   // 5:30-9 PM show time; keep in step with the Worker
+      var ON_MINUTES = 10;
+      var IDLE = 'Turns on the speakers at the show for ' + ON_MINUTES + ' minutes';
+      var CLOSED = 'Available nightly 5:30–9 PM';
+
+      var btn = document.getElementById('speakers');
+      var sub = document.getElementById('speakers-sub');
+      if (!SPEAKER_API || !btn) return;
+      btn.hidden = false;
+
+      var onUntil = 0, busy = false, messageUntil = 0;
+
+      function isOpen() {
+        try {
+          var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+          var h = 0, m = 0;
+          parts.forEach(function (p) { if (p.type === 'hour') h = +p.value; if (p.type === 'minute') m = +p.value; });
+          var minute = (h % 24) * 60 + m;
+          return minute >= OPEN_MINUTE && minute < CLOSE_MINUTE;
+        } catch (e) { return true; }   // can't tell the time: let the Worker decide
+      }
+
+      function show() {
+        var now = Date.now();
+        var on = now < onUntil;
+        btn.classList.toggle('on', on);
+        if (busy) return;
+        if (on) {
+          var left = Math.ceil((onUntil - now) / 60000);
+          sub.textContent = '🔊 Speakers are on for about ' + left + ' more minute' + (left === 1 ? '' : 's') + '. Tap to add time.';
+          btn.disabled = false;
+        } else if (now < messageUntil) {
+          btn.disabled = false;
+        } else {
+          var open = isOpen();
+          sub.textContent = open ? IDLE : CLOSED;
+          btn.disabled = !open;
+        }
+      }
+
+      function say(text) { sub.textContent = text; messageUntil = Date.now() + 8000; }
+
+      btn.addEventListener('click', function () {
+        if (busy) return;
+        busy = true;
+        btn.disabled = true;
+        sub.textContent = 'Turning the speakers on…';
+        fetch(SPEAKER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            busy = false;
+            if (d.ok) { onUntil = Date.now() + (d.minutes || ON_MINUTES) * 60000; }
+            else if (d.reason === 'closed') { onUntil = 0; say(CLOSED); }
+            else if (d.reason === 'slow_down') { say('Just a moment, then try again.'); }
+            else { say('That didn\'t work. Please try again in a minute.'); }
+            show();
+          })
+          .catch(function () {
+            busy = false;
+            say('That didn\'t work. Check your connection and try again.');
+            show();
+          });
+      });
+
+      show();
+      setInterval(show, 15000);
     })();
 
     // Light snowfall (sparser and slower when the user prefers reduced motion)
