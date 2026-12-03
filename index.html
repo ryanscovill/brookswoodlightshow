@@ -601,7 +601,7 @@
       </button>
       <dialog class="ask" id="speakers-ask" aria-labelledby="speakers-ask-title">
         <h2 id="speakers-ask-title">Are you at the show?</h2>
-        <p>The outside speakers are for visitors standing in front of the house, and our camera doesn't see anyone there right now. Please only turn them on if you're here.</p>
+        <p>The outside speakers are for visitors standing in front of the house. We couldn't place your phone at the show, and our camera doesn't see anyone there right now. Please only turn them on if you're here.</p>
         <div class="choices">
           <button class="yes" id="speakers-ask-yes" type="button">Yes, I'm at the show</button>
           <button class="no" id="speakers-ask-no" type="button">No, not right now</button>
@@ -820,11 +820,13 @@
         show();
       }
 
-      function press(confirmed) {
+      // A press is checked in three steps (see _worker/speakers.js): the phone's location, then the camera
+      // out front, then asking the visitor. where = { lat, lon, acc } when the phone gave its location.
+      function press(confirmed, where) {
         busy = true;
         btn.disabled = true;
         setText(sub, confirmed ? 'Turning the speakers on…' : 'Checking the show, one moment…');
-        fetch(SPEAKER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: confirmed ? '{"confirmed":true}' : '{}' })
+        fetch(SPEAKER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(confirmed ? { confirmed: true } : (where || {})) })
           .then(function (r) { return r.json(); })
           .then(function (d) { if (confirmed) d.asked = true; answered(d); })
           .catch(function () {
@@ -853,7 +855,23 @@
         ask.addEventListener('cancel', notNow);     // Esc or the phone's back button: same as No
       }
 
-      btn.addEventListener('click', function () { if (!busy) press(false); });
+      // The tap asks the phone where it is (the browser shows its own "allow location?" prompt, only here).
+      // Refused, unavailable or slow: the press goes ahead without a location and the camera decides.
+      function locateThenPress() {
+        busy = true;
+        btn.disabled = true;
+        setText(sub, 'Checking you\'re at the show…');
+        var sent = false;
+        function go(where) { if (!sent) { sent = true; press(false, where); } }
+        if (!navigator.geolocation) { go(null); return; }
+        setTimeout(function () { go(null); }, 20000);      // a prompt left unanswered must not hang the button
+        navigator.geolocation.getCurrentPosition(
+          function (p) { go({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }); },
+          function () { go(null); },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+      }
+
+      btn.addEventListener('click', function () { if (!busy) locateThenPress(); });
 
       show();
       sync();

@@ -7,13 +7,18 @@
 // The time the speakers switch off is kept in the SPEAKER_STATE store, so every visitor sees the same countdown.
 // Times go out as "milliseconds left", not clock times, so a phone with a wrong clock still counts down right.
 //
-// The speakers are for people standing at the show. On a press, Home Assistant looks at the camera in front
-// of the house and starts the speakers only if it sees someone; it reports what it saw to /result. If it saw
-// nobody (or did not answer in time) the page asks the visitor to confirm they are at the show, and the
-// confirmed press starts the speakers without a second look.
+// The speakers are for people standing at the show. A press is checked in three steps, and the first that
+// passes starts the speakers:
+//   1. The page asks the phone for its location and sends it with the press. Within RANGE_M of the show
+//      (secrets SHOW_LAT / SHOW_LON) is enough. The location is only measured here, never stored.
+//   2. Location refused, unknown or too far: Home Assistant takes one picture from the camera in front of the
+//      house and starts the speakers only if it sees someone; it reports what it saw to /result.
+//   3. Nobody seen (or no answer in time): the page asks the visitor to confirm they are at the show, and the
+//      confirmed press starts the speakers without another look.
 //
 //   GET  /        -> { open: true|false, remaining_ms: N }          N = 0 when the speakers are off
-//   POST /        -> { ok: true, minutes: 10, remaining_ms: N }      speakers switched on
+//   POST /        -> body {} or { lat, lon, acc } (acc = accuracy in metres), or { confirmed: true }
+//                    { ok: true, minutes: 10, remaining_ms: N }      speakers switched on
 //                    { ok: false, reason: "confirm" }                nobody seen: ask, then POST { confirmed: true }
 //                    { ok: false, reason: "closed" | "slow_down" | "error" }
 //   POST /result  -> from Home Assistant only (Authorization: Bearer RESULT_KEY): { id, people: true|false }
@@ -27,7 +32,23 @@ const CLOSE_MINUTE = 21 * 60;       // 9:00 PM: Home Assistant switches the spea
 const ON_MINUTES = 10;
 const PRESS_GAP_MS = 10 * 1000;     // one press per visitor every 10 s
 const STATE_KEY = "on_until";
-const CHECK_WAIT_MS = 14 * 1000;    // how long a press waits for the camera check (a look takes 4-9 s)
+const CHECK_WAIT_MS = 20 * 1000;    // how long a press waits for the camera check (a look takes 4-9 s, at times far longer)
+const RANGE_M = 150;                // a phone this close to the show is "at the show"
+const MAX_ACC_M = 100;              // how much of a phone's stated inaccuracy is given the benefit of the doubt
+
+// Is the phone's reported position within range of the show? False when anything is missing or odd.
+function isNear(env, body) {
+  const lat0 = Number(env.SHOW_LAT), lon0 = Number(env.SHOW_LON);
+  const lat = body && body.lat, lon = body && body.lon;
+  if (!env.SHOW_LAT || !env.SHOW_LON || !Number.isFinite(lat0) || !Number.isFinite(lon0)) return false;
+  if (typeof lat !== "number" || typeof lon !== "number" || Math.abs(lat) > 90 || Math.abs(lon) > 180) return false;
+  const acc = typeof body.acc === "number" && body.acc > 0 ? Math.min(body.acc, MAX_ACC_M) : 0;
+  const rad = Math.PI / 180;
+  const a = Math.sin((lat - lat0) * rad / 2) ** 2
+    + Math.cos(lat0 * rad) * Math.cos(lat * rad) * Math.sin((lon - lon0) * rad / 2) ** 2;
+  const metres = 2 * 6371000 * Math.asin(Math.sqrt(a));
+  return metres - acc <= RANGE_M;
+}
 
 const lastPress = new Map();        // per Worker instance; a light brake, not a hard limit
 const lastConfirm = new Map();      // "yes, I'm at the show" answers have their own brake: one follows a press at once
@@ -156,8 +177,10 @@ export default {
     if (!ALLOWED_ORIGINS.includes(origin)) return reply({ ok: false, reason: "error" }, 403, origin);
     if (!isOpen(now)) return reply({ ok: false, reason: "closed" }, 200, origin);
 
-    let confirmed = false;
-    try { confirmed = (await request.json()).confirmed === true; } catch (err) { /* an empty body is a plain press */ }
+    let body = {};
+    try { body = (await request.json()) || {}; } catch (err) { /* an empty body is a plain press */ }
+    const confirmed = body.confirmed === true;
+    const near = !confirmed && isNear(env, body);
 
     const who = request.headers.get("CF-Connecting-IP") || "unknown";
     const brake = confirmed ? lastConfirm : lastPress;
@@ -168,7 +191,7 @@ export default {
     brake.set(who, now.getTime());
 
     if (!env.HA_WEBHOOK_URL) return reply({ ok: false, reason: "error" }, 500, origin);
-    if (confirmed) {
+    if (confirmed || near) {            // Home Assistant starts the speakers without looking at the camera
       if (!(await tellHomeAssistant(env, { confirmed: true }))) return reply({ ok: false, reason: "error" }, 502, origin);
     } else {
       // Without the room or the key no camera result can reach us: ask the visitor straight away.
