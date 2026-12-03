@@ -300,7 +300,8 @@
     .action.speakers .icon { width: 38px; height: 38px; border-radius: 10px; background: rgba(255, 255, 255, 0.1); }
     .action.speakers .icon svg { width: 20px; height: 20px; }
     .action.speakers .label { font-size: 0.98rem; font-weight: 600; color: var(--ink); }
-    .action.speakers .sub { font-size: 0.82rem; margin-top: 1px; }
+    /* Two lines are always reserved for the small text, so the card keeps its height when the wording changes */
+    .action.speakers .sub { font-size: 0.82rem; margin-top: 1px; min-height: 2.7em; }
     .action.speakers:hover { background: rgba(0, 0, 0, 0.32); box-shadow: inset 0 0 0 1px var(--card-border); }
     .action.speakers { position: relative; overflow: hidden; }
     .action.speakers.on {
@@ -311,6 +312,9 @@
     .action.speakers .timer {
       margin-left: auto;
       flex: none;
+      width: 3.3em;               /* fixed, so the card doesn't resize as the digits change */
+      text-align: right;
+      white-space: nowrap;
       font-size: 1.3rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
@@ -337,7 +341,7 @@
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
     }
     @media (min-width: 620px) {
-      .action.speakers { grid-column: 1 / -1; justify-self: center; width: auto; min-width: 380px; }
+      .action.speakers { grid-column: 1 / -1; justify-self: center; width: 440px; }
     }
 
     .note {
@@ -691,7 +695,7 @@
       var OPEN_MINUTE = 17 * 60 + 30, CLOSE_MINUTE = 21 * 60;   // 5:30-9 PM show time; keep in step with the Worker
       var ON_MINUTES = 10;
       var IDLE_LABEL = 'Play on the Outside Speakers';
-      var ON_LABEL = 'Outside speakers are on';
+      var ON_LABEL = 'Speakers are on';   // short: it shares the line with the timer
       var IDLE = 'Turns on the speakers at the show for ' + ON_MINUTES + ' minutes';
       var CLOSED = 'Available nightly 5:30–9 PM';
 
@@ -776,19 +780,19 @@
             busy = false;
             if (d.ok) {
               setRemaining(typeof d.remaining_ms === 'number' ? d.remaining_ms : (d.minutes || ON_MINUTES) * 60000);
-              say('✓ Done! The music is playing on the outside speakers.', 6000);
+              say('✓ Done! Music is playing outside.', 6000);   // messages stay short: two lines at most on a phone
               btn.classList.remove('confirm');
               void btn.offsetWidth;            // restart the flash if it is still running
               btn.classList.add('confirm');
             }
             else if (d.reason === 'closed') { offAt = 0; say(CLOSED); }
             else if (d.reason === 'slow_down') { say('Just a moment, then try again.'); }
-            else { say('✕ That didn\'t work. Please try again in a minute.'); }
+            else { say('✕ That didn\'t work. Try again shortly.'); }
             show();
           })
           .catch(function () {
             busy = false;
-            say('✕ That didn\'t work. Check your connection and try again.');
+            say('✕ No connection. Please try again.');
             show();
           });
       });
