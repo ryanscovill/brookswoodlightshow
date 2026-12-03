@@ -3,10 +3,20 @@ main = "speakers.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
-# Secret (never in this file): HA_WEBHOOK_URL = the Home Assistant webhook address.
+# Secrets (never in this file): HA_WEBHOOK_URL = the Home Assistant webhook address;
+# RESULT_KEY = what Home Assistant must show when it reports a camera check to /result.
 #   npx wrangler secret bulk <path to speakers.env>
 
 # Remembers when the speakers switch off, so every visitor sees the same countdown.
 [[kv_namespaces]]
 binding = "SPEAKER_STATE"
 id = "9d87687580ba446aba4603e8ec4cdeaf"
+
+# Where a press waits for Home Assistant's camera check (is anyone at the show?).
+[[durable_objects.bindings]]
+name = "SPEAKER_ROOM"
+class_name = "SpeakerRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SpeakerRoom"]

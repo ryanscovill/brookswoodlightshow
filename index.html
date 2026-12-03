@@ -343,6 +343,31 @@
     @media (min-width: 620px) {
       .action.speakers { grid-column: 1 / -1; justify-self: center; width: 440px; }
     }
+    /* "Are you at the show?": asked when the camera out front sees nobody */
+    .ask {
+      width: min(92vw, 380px);
+      padding: 22px 20px 18px;
+      border: 0;
+      border-radius: 16px;
+      color: #fff;
+      background: #14261c;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 24px 60px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+    .ask::backdrop { background: rgba(0, 0, 0, 0.6); }
+    .ask h2 { margin: 0 0 8px; font-size: 1.2rem; }
+    .ask p { margin: 0 0 18px; font-size: 0.95rem; line-height: 1.45; color: rgba(255, 255, 255, 0.82); }
+    .ask .choices { display: flex; flex-direction: column; gap: 10px; }
+    .ask button {
+      font: inherit;
+      font-weight: 600;
+      padding: 13px 14px;
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .ask .yes { color: #fff; background: #1f7a45; }
+    .ask .no { color: rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.1); }
 
     .note {
       text-align: center;
@@ -574,6 +599,14 @@
         <span class="timer" id="speakers-timer" role="timer" hidden></span>
         <span class="bar" id="speakers-bar" aria-hidden="true"></span>
       </button>
+      <dialog class="ask" id="speakers-ask" aria-labelledby="speakers-ask-title">
+        <h2 id="speakers-ask-title">Are you at the show?</h2>
+        <p>The outside speakers are for visitors standing in front of the house, and our camera doesn't see anyone there right now. Please only turn them on if you're here.</p>
+        <div class="choices">
+          <button class="yes" id="speakers-ask-yes" type="button">Yes, I'm at the show</button>
+          <button class="no" id="speakers-ask-no" type="button">No, not right now</button>
+        </div>
+      </dialog>
     </div>
     <p class="note">📍 Song requests and phone audio need location permission turned on, and only work when you're at the show.</p>
 
@@ -768,33 +801,59 @@
           .catch(function () {});
       }
 
-      btn.addEventListener('click', function () {
-        if (busy) return;
+      var ask = document.getElementById('speakers-ask');
+
+      // The Worker's answer to a press (plain or confirmed).
+      function answered(d) {
+        if (d.ok) {
+          busy = false;
+          setRemaining(typeof d.remaining_ms === 'number' ? d.remaining_ms : (d.minutes || ON_MINUTES) * 60000);
+          say('✓ Done! Music is playing outside.', 6000);   // messages stay short: two lines at most on a phone
+          btn.classList.remove('confirm');
+          void btn.offsetWidth;            // restart the flash if it is still running
+          btn.classList.add('confirm');
+        }
+        else if (d.reason === 'confirm' && !d.asked) { askFirst(); return; }   // stays busy until they answer
+        else if (d.reason === 'closed') { busy = false; offAt = 0; say(CLOSED); }
+        else if (d.reason === 'slow_down') { busy = false; say('Just a moment, then try again.'); }
+        else { busy = false; say('✕ That didn\'t work. Try again shortly.'); }
+        show();
+      }
+
+      function press(confirmed) {
         busy = true;
         btn.disabled = true;
-        setText(sub, 'Turning the speakers on…');
-        fetch(SPEAKER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        setText(sub, confirmed ? 'Turning the speakers on…' : 'Checking the show, one moment…');
+        fetch(SPEAKER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: confirmed ? '{"confirmed":true}' : '{}' })
           .then(function (r) { return r.json(); })
-          .then(function (d) {
-            busy = false;
-            if (d.ok) {
-              setRemaining(typeof d.remaining_ms === 'number' ? d.remaining_ms : (d.minutes || ON_MINUTES) * 60000);
-              say('✓ Done! Music is playing outside.', 6000);   // messages stay short: two lines at most on a phone
-              btn.classList.remove('confirm');
-              void btn.offsetWidth;            // restart the flash if it is still running
-              btn.classList.add('confirm');
-            }
-            else if (d.reason === 'closed') { offAt = 0; say(CLOSED); }
-            else if (d.reason === 'slow_down') { say('Just a moment, then try again.'); }
-            else { say('✕ That didn\'t work. Try again shortly.'); }
-            show();
-          })
+          .then(function (d) { if (confirmed) d.asked = true; answered(d); })
           .catch(function () {
             busy = false;
             say('✕ No connection. Please try again.');
             show();
           });
-      });
+      }
+
+      // Nobody was seen out front: the speakers only start if the visitor says they are there.
+      function askFirst() {
+        if (ask && typeof ask.showModal === 'function') { ask.showModal(); return; }
+        if (window.confirm('Are you at the show? The outside speakers are for visitors standing in front of the house.')) press(true);
+        else notNow();
+      }
+
+      function notNow() {
+        busy = false;
+        say('No problem. Tap again when you\'re at the show.');
+        show();
+      }
+
+      if (ask) {
+        document.getElementById('speakers-ask-yes').addEventListener('click', function () { ask.close(); press(true); });
+        document.getElementById('speakers-ask-no').addEventListener('click', function () { ask.close(); notNow(); });
+        ask.addEventListener('cancel', notNow);     // Esc or the phone's back button: same as No
+      }
+
+      btn.addEventListener('click', function () { if (!busy) press(false); });
 
       show();
       sync();
