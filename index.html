@@ -689,9 +689,8 @@
     // The Worker and Home Assistant enforce the hours; the check here only saves a pointless press.
     // The Worker also says how long the speakers stay on, so everyone at the show sees the same countdown.
     (function () {
-      // Hidden until the outside speakers are connected. To show the button again, set this to the Worker's
-      // address: https://brookswood-speakers.ryans797.workers.dev/
-      var SPEAKER_API = '';
+      // The Worker's address. Set it to '' to hide the button (e.g. while the speakers are disconnected).
+      var SPEAKER_API = 'https://brookswood-speakers.ryans797.workers.dev/';
       var OPEN_MINUTE = 17 * 60 + 30, CLOSE_MINUTE = 21 * 60;   // 5:30-9 PM show time; keep in step with the Worker
       var ON_MINUTES = 10;
       var IDLE_LABEL = 'Play on the Outside Speakers';
