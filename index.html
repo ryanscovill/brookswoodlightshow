@@ -236,6 +236,14 @@
     }
     .quick-facts strong { color: var(--gold-soft); font-weight: 700; }
 
+    .today-hours {
+      margin: 22px 0 0;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+    .today-hours strong { color: var(--gold-soft); font-weight: 700; }
+    .today-hours + .quick-facts { margin-top: 14px; }
+
     /* ---------- Action cards ---------- */
     .actions {
       display: grid;
@@ -564,6 +572,8 @@
       3624 197 St, Langley, BC
     </a>
 
+    <p class="today-hours" id="today-hours" hidden>Today&rsquo;s hours: <strong id="today-hours-time"></strong></p>
+
     <ul class="quick-facts">
       <li>🕓 Sun–Thu <strong>5:30–9:30 PM</strong></li>
       <li>🕓 Fri &amp; Sat <strong>5:30–10 PM</strong></li>
@@ -711,6 +721,30 @@
   </footer>
 
   <script>
+    // Today's hours, by the date at the show (Pacific time). Keep in step with the hours written on this page
+    // and with the show's schedule. Hidden outside the season.
+    (function () {
+      var FIRST_DAY = '2026-12-01', LAST_DAY = '2027-01-10';
+      var LATE_DATES = ['2026-12-24'];          // nights that run to 10 PM whatever the weekday
+      var line = document.getElementById('today-hours');
+      var time = document.getElementById('today-hours-time');
+      if (!line || !time) return;
+      function show() {
+        try {
+          var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).formatToParts(new Date());
+          var p = {};
+          parts.forEach(function (x) { p[x.type] = x.value; });
+          var date = p.year + '-' + p.month + '-' + p.day;
+          if (date < FIRST_DAY || date > LAST_DAY) { line.hidden = true; return; }
+          var late = p.weekday === 'Fri' || p.weekday === 'Sat' || LATE_DATES.indexOf(date) !== -1;
+          time.textContent = late ? '5:30–10 PM' : '5:30–9:30 PM';
+          line.hidden = false;
+        } catch (e) { line.hidden = true; }
+      }
+      show();
+      setInterval(show, 60000);                 // a page left open follows midnight
+    })();
+
     // Light string: add bulbs to fill the screen width
     (function () {
       var el = document.getElementById('lights');
