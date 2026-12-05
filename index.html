@@ -244,6 +244,13 @@
     }
     .today-hours strong { color: var(--gold-soft); font-weight: 700; }
     .today-hours + .quick-facts { margin-top: 14px; }
+    .today-hours.no-show {
+      display: inline-block;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      background: rgba(0,0,0,.3);
+    }
 
     /* ---------- Action cards ---------- */
     .actions {
@@ -596,7 +603,7 @@
       3624 197 St, Langley, BC
     </a>
 
-    <p class="today-hours" id="today-hours" hidden>Today&rsquo;s hours: <strong id="today-hours-time"></strong></p>
+    <p class="today-hours" id="today-hours" hidden><span id="today-hours-label">Today&rsquo;s hours:</span> <strong id="today-hours-time"></strong></p>
 
     <ul class="quick-facts">
       <li>🕓 Sun–Thu <strong>5:30–9:30 PM</strong></li>

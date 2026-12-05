@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Today's Hours</title>
-  <!-- Embedded by the Remote Falcon page in an iframe. The hours themselves are in today-hours.js. -->
+  <!-- Embedded by the Remote Falcon page in an iframe. The hours and no-show nights are in today-hours.js. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
@@ -16,6 +16,20 @@
       color: #fff;
       text-align: center;
       overflow: hidden;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .today-hours[hidden] { display: none; }
+    /* A cancelled night: a pill that stands out (fits two lines in the Remote Falcon frame) */
+    .today-hours.no-show {
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid #e8b53a;
+      background: rgba(0, 0, 0, .3);
+      font-size: 1.05rem;
+      line-height: 1.35;
     }
     .today-hours {
       margin: 0;
@@ -29,7 +43,7 @@
   </style>
 </head>
 <body>
-  <p class="today-hours" id="today-hours" hidden>Today&rsquo;s hours: <strong id="today-hours-time"></strong></p>
+  <p class="today-hours" id="today-hours" hidden><span id="today-hours-label">Today&rsquo;s hours:</span> <strong id="today-hours-time"></strong></p>
   <script src="today-hours.js"></script>
 </body>
 </html>
