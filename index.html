@@ -216,34 +216,12 @@
     .address:hover { color: var(--gold-soft); border-color: var(--gold-soft); }
     .address svg { width: 18px; height: 18px; flex: none; }
 
-    .quick-facts {
-      list-style: none;
-      padding: 0;
-      margin: 22px 0 0;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-    }
-    .quick-facts li {
-      background: rgba(0, 0, 0, 0.22);
-      border-radius: 999px;
-      padding: 8px 16px;
-      font-size: 0.95rem;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .quick-facts strong { color: var(--gold-soft); font-weight: 700; }
-
     .today-hours {
       margin: 22px 0 0;
       font-size: 1.15rem;
       font-weight: 600;
     }
     .today-hours strong { color: var(--gold-soft); font-weight: 700; }
-    .today-hours + .quick-facts { margin-top: 14px; }
     .today-hours.no-show {
       display: inline-block;
       padding: 8px 18px;
@@ -605,12 +583,6 @@
 
     <p class="today-hours" id="today-hours" hidden><span id="today-hours-label">Today&rsquo;s hours:</span> <strong id="today-hours-time"></strong></p>
 
-    <ul class="quick-facts">
-      <li>🕓 Sun–Thu <strong>5:30–9:30 PM</strong></li>
-      <li>🕓 Fri &amp; Sat <strong>5:30–10 PM</strong></li>
-      <li>📻 Tune to <strong>88.3 FM</strong></li>
-      <li>🗓️ Until <strong>Jan 10, 2027</strong></li>
-    </ul>
   </header>
 
   <main class="wrap">
