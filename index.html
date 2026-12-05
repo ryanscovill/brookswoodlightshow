@@ -244,22 +244,6 @@
     .today-hours strong { color: var(--gold-soft); font-weight: 700; }
     .today-hours + .quick-facts { margin-top: 14px; }
 
-    /* ---------- Notice banner (one night only) ---------- */
-    .notice {
-      position: relative;
-      z-index: 2;
-      max-width: 640px;
-      margin: 18px auto 0;
-      padding: 14px 18px;
-      border: 2px solid var(--gold);
-      border-radius: 14px;
-      background: rgba(94, 9, 19, .85);
-      text-align: center;
-      font-size: 1.05rem;
-      line-height: 1.45;
-    }
-    .notice strong { display: block; color: var(--gold-soft); font-size: 1.2rem; margin-bottom: 4px; }
-
     /* ---------- Action cards ---------- */
     .actions {
       display: grid;
@@ -580,13 +564,6 @@
 
   <div class="lights" aria-hidden="true" id="lights"></div>
 
-  <div class="wrap">
-    <div class="notice" id="notice" data-date="2026-12-04" role="status" hidden>
-      <strong>Tonight&rsquo;s show is delayed</strong>
-      There&rsquo;s been an accident near our street, so the lights won&rsquo;t start at 5:30 tonight. We&rsquo;ll start as soon as it&rsquo;s safe.
-    </div>
-  </div>
-
   <header class="wrap hero">
     <h1>Brookswood Light Show</h1>
     <p class="byline">By the Scovill Family</p>
@@ -762,12 +739,6 @@
           var late = p.weekday === 'Fri' || p.weekday === 'Sat' || LATE_DATES.indexOf(date) !== -1;
           time.textContent = late ? '5:30–10 PM' : '5:30–9:30 PM';
           line.hidden = false;
-          // One-night notice: shown only on its own date at the show.
-          var notice = document.getElementById('notice');
-          if (notice) {
-            notice.hidden = notice.getAttribute('data-date') !== date;
-            if (!notice.hidden) time.textContent = 'delayed tonight, until 10 PM';
-          }
         } catch (e) { line.hidden = true; }
       }
       show();
