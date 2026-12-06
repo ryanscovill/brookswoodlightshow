@@ -1,23 +1,27 @@
-// Cloudflare Worker for bwlight.show, the short address printed in the QR code on the signs.
+// Cloudflare Worker for bwlight.show, the short address printed in the QR code on the sign.
 //
-// Every visit is sent on to brookswoodlightshow.com and counted first. The count lives in one Durable Object
-// (QrLog, SQLite), so scans from many phones at once are never lost.
+// Every visit is sent on to brookswoodlightshow.com/?utm_source=qr. Scans are counted first, in one
+// Durable Object (QrLog, SQLite), so scans from many phones at once are never lost.
 //
-// A path names the sign the scan came from: bwlight.show/driveway counts under "driveway", bwlight.show alone
-// under "main". So each printed QR code can carry its own path and the stats tell them apart.
-//
-//   GET /<tag>             -> 302 to https://brookswoodlightshow.com/?utm_source=qr&utm_medium=qr&utm_campaign=<tag>
+//   GET /                  -> counted, then 302 to https://brookswoodlightshow.com/?utm_source=qr
+//   GET /<anything else>   -> 302 to the same place, not counted
 //   GET /stats?key=KEY     -> the scan counts as a page (KEY is the secret STATS_KEY)
 //
-// What a scan stores: the time, the tag, the visitor's country, and a visitor code that changes every day
-// (a hash of the day, IP address and browser). The code lets the stats count different people per night;
-// it cannot be turned back into an IP address, and no visitor can be followed from one day to the next.
-// Link-preview robots (Messages, Facebook, Slack...) are sent on but not counted.
+// Only a scan from the QR code is counted: a GET of the bare address, from a phone browser (iPhone, iPad,
+// Android) asking for a web page. Robots probe a new domain within minutes of its certificate (for /.env,
+// /.git and so on) and nearly all of them say they are desktop browsers or ask for */*; none of that counts.
+//
+// What a scan stores: the time, the visitor's country, and a visitor code that changes every day (a hash of
+// the day, IP address and browser). The code lets the stats count different people per night; it cannot be
+// turned back into an IP address, and no visitor can be followed from one day to the next.
 //
 // Deploy: see README.md ("QR code: bwlight.show").
 
-const TARGET = "https://brookswoodlightshow.com/";
+const TARGET = "https://brookswoodlightshow.com/?utm_source=qr";
 const TIME_ZONE = "America/Vancouver";
+// The log the stats read. Changing the name starts an empty log (the first, "all", filled with robots on day one).
+const LOG_NAME = "scans";
+const PHONE_UA = /iPhone|iPad|Android/i;
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|skype|embedly|curl|wget|python|headless|monitor|uptime/i;
 
 const dayHour = new Intl.DateTimeFormat("en-CA", {
@@ -29,9 +33,11 @@ function localDayHour(ms) {
   return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
 }
 
-function tagOf(pathname) {
-  const first = decodeURIComponent(pathname.split("/")[1] || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
-  return first.slice(0, 32) || "main";
+function isScan(request, url) {
+  const ua = request.headers.get("user-agent") || "";
+  const accept = request.headers.get("accept") || "";
+  return request.method === "GET" && url.pathname === "/" && PHONE_UA.test(ua) && !BOT_UA.test(ua)
+    && accept.includes("text/html");
 }
 
 async function visitorCode(day, ip, ua) {
@@ -53,8 +59,7 @@ export class QrLog {
   constructor(state) {
     this.sql = state.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS scans (
-      ts INTEGER NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL,
-      tag TEXT NOT NULL, visitor TEXT NOT NULL, country TEXT NOT NULL)`);
+      ts INTEGER NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL, visitor TEXT NOT NULL, country TEXT NOT NULL)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS scans_day ON scans(day)`);
   }
 
@@ -62,7 +67,7 @@ export class QrLog {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/add") {
       const s = await request.json();
-      this.sql.exec("INSERT INTO scans VALUES (?, ?, ?, ?, ?, ?)", s.ts, s.day, s.hour, s.tag, s.visitor, s.country);
+      this.sql.exec("INSERT INTO scans VALUES (?, ?, ?, ?, ?)", s.ts, s.day, s.hour, s.visitor, s.country);
       return new Response("ok");
     }
     if (url.pathname === "/stats") {
@@ -72,8 +77,6 @@ export class QrLog {
         days: all(`SELECT day, COUNT(*) AS scans, COUNT(DISTINCT visitor) AS people
                    FROM scans GROUP BY day ORDER BY day DESC`),
         hours: all(`SELECT hour, COUNT(*) AS scans FROM scans GROUP BY hour ORDER BY hour`),
-        tags: all(`SELECT tag, COUNT(*) AS scans, COUNT(DISTINCT day || visitor) AS people
-                   FROM scans GROUP BY tag ORDER BY scans DESC`),
         countries: all(`SELECT country, COUNT(DISTINCT day || visitor) AS people
                         FROM scans GROUP BY country ORDER BY people DESC LIMIT 10`),
       });
@@ -108,11 +111,9 @@ function statsPage(s) {
 </style></head><body>
 <h1>QR code scans: bwlight.show</h1>
 <p class="big">${s.total.people} <span>people</span> &nbsp; ${s.total.scans} <span>scans</span></p>
-<p class="note">People: different phones on the same night (one phone on two nights counts twice). Times are Langley time.</p>
+<p class="note">People: different phones on the same night (one phone on two nights counts twice). Only phones count. Times are Langley time.</p>
 <h2>By night</h2>
 ${table(["Night", "People", "Scans"], s.days.map((d) => [`${weekday(d.day)} ${d.day}`, d.people, d.scans]))}
-<h2>By sign</h2>
-${table(["Path", "People", "Scans"], s.tags.map((t) => [t.tag === "main" ? "bwlight.show" : `bwlight.show/${t.tag}`, t.people, t.scans]))}
 <h2>By hour (all nights)</h2>
 ${table(["Hour", "Scans"], s.hours.map((h) => [hourLabel(h.hour), h.scans]))}
 <h2>Top countries</h2>
@@ -123,7 +124,7 @@ ${table(["Country", "People"], s.countries.map((c) => [c.country, c.people]))}
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const log = env.QR_LOG.get(env.QR_LOG.idFromName("all"));
+    const log = env.QR_LOG.get(env.QR_LOG.idFromName(LOG_NAME));
 
     if (url.pathname === "/stats") {
       if (!env.STATS_KEY || !sameText(url.searchParams.get("key"), env.STATS_KEY)) {
@@ -135,25 +136,16 @@ export default {
       });
     }
 
-    if (url.pathname === "/favicon.ico" || url.pathname === "/robots.txt") {
-      return Response.redirect(new URL(url.pathname, TARGET).toString(), 302);
-    }
-
-    const tag = tagOf(url.pathname);
-    const ua = request.headers.get("user-agent") || "";
-    if (request.method === "GET" && !BOT_UA.test(ua)) {
+    if (isScan(request, url)) {
       const ts = Date.now();
       const { day, hour } = localDayHour(ts);
       const ip = request.headers.get("cf-connecting-ip") || "";
-      const scan = { ts, day, hour, tag, visitor: await visitorCode(day, ip, ua), country: request.cf?.country || "??" };
+      const ua = request.headers.get("user-agent") || "";
+      const scan = { ts, day, hour, visitor: await visitorCode(day, ip, ua), country: request.cf?.country || "??" };
       ctx.waitUntil(log.fetch("https://log/add", { method: "POST", body: JSON.stringify(scan) }).catch(() => {}));
     }
 
-    const to = new URL(TARGET);
-    to.searchParams.set("utm_source", "qr");
-    to.searchParams.set("utm_medium", "qr");
-    to.searchParams.set("utm_campaign", tag);
     // 302 and no-store: a phone that scans twice comes back here and is counted, rather than remembering the redirect.
-    return new Response(null, { status: 302, headers: { location: to.toString(), "cache-control": "no-store" } });
+    return new Response(null, { status: 302, headers: { location: TARGET, "cache-control": "no-store" } });
   },
 };

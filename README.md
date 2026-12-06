@@ -18,10 +18,9 @@ To deploy or update the Worker (needs a Cloudflare login):
 
 ## QR code: bwlight.show
 
-The QR code on the signs points at the short address bwlight.show. A Cloudflare Worker (`_qr/qr.js`) counts each scan and sends the visitor on to brookswoodlightshow.com. Link-preview robots are sent on but not counted.
+The QR code on the sign points at the short address bwlight.show. A Cloudflare Worker (`_qr/qr.js`) counts each scan and sends the visitor on to `brookswoodlightshow.com/?utm_source=qr`. Only phone browsers opening the bare address count; robots, link previews and other paths are sent on but not counted.
 
-- **Several signs:** give each QR code its own path, like `bwlight.show/driveway` or `bwlight.show/street`. The stats count each one separately. `bwlight.show` alone counts as "main".
-- **Stats:** `https://bwlight.show/stats?key=<STATS_KEY>` shows people and scans by night, by sign, by hour and by country. "People" means different phones on one night.
+- **Stats:** `https://bwlight.show/stats?key=<STATS_KEY>` shows people and scans by night, by hour and by country. "People" means different phones on one night.
 - **What is stored:** time, path, country, and a visitor code that changes every day. No IP addresses.
 
 To set it up (once):
