@@ -1,0 +1,22 @@
+name = "bwlight-qr"
+main = "qr.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+# bwlight.show must be a site in the same Cloudflare account (its nameservers pointed at Cloudflare).
+routes = [
+  { pattern = "bwlight.show", custom_domain = true },
+  { pattern = "www.bwlight.show", custom_domain = true },
+]
+
+# Secret (never in this file): STATS_KEY = the key for bwlight.show/stats?key=...
+#   npx wrangler secret put STATS_KEY
+
+# Where every scan is recorded.
+[[durable_objects.bindings]]
+name = "QR_LOG"
+class_name = "QrLog"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QrLog"]
