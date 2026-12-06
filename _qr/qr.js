@@ -8,19 +8,21 @@
 //   GET /stats?key=KEY     -> the scan counts as a page (KEY is the secret STATS_KEY)
 //
 // Only a scan from the QR code is counted: a GET of the bare address, from a phone browser (iPhone, iPad,
-// Android) asking for a web page. Robots probe a new domain within minutes of its certificate (for /.env,
-// /.git and so on) and nearly all of them say they are desktop browsers or ask for */*; none of that counts.
+// Android) asking for a web page, on a connection in Canada. Robots probe a new domain within minutes of its
+// certificate (for /.env, /.git and so on); they say they are desktop browsers, ask for */*, or come from
+// abroad (one in Brazil claimed to be an iPhone). None of that counts.
 //
-// What a scan stores: the time, the visitor's country, and a visitor code that changes every day (a hash of
-// the day, IP address and browser). The code lets the stats count different people per night; it cannot be
+// What a scan stores: the time and a visitor code that changes every day (a hash of the day, IP address and
+// browser). The code lets the stats count different people per night; it cannot be
 // turned back into an IP address, and no visitor can be followed from one day to the next.
 //
 // Deploy: see README.md ("QR code: bwlight.show").
 
 const TARGET = "https://brookswoodlightshow.com/?utm_source=qr";
 const TIME_ZONE = "America/Vancouver";
-// The log the stats read. Changing the name starts an empty log (the first, "all", filled with robots on day one).
-const LOG_NAME = "scans";
+// The log the stats read. Changing the name starts an empty log ("all" and "scans" filled with robots on day one).
+const LOG_NAME = "scans-ca";
+const COUNTRY = "CA";
 const PHONE_UA = /iPhone|iPad|Android/i;
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|skype|embedly|curl|wget|python|headless|monitor|uptime/i;
 
@@ -37,7 +39,7 @@ function isScan(request, url) {
   const ua = request.headers.get("user-agent") || "";
   const accept = request.headers.get("accept") || "";
   return request.method === "GET" && url.pathname === "/" && PHONE_UA.test(ua) && !BOT_UA.test(ua)
-    && accept.includes("text/html");
+    && accept.includes("text/html") && request.cf?.country === COUNTRY;
 }
 
 async function visitorCode(day, ip, ua) {
@@ -59,7 +61,7 @@ export class QrLog {
   constructor(state) {
     this.sql = state.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS scans (
-      ts INTEGER NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL, visitor TEXT NOT NULL, country TEXT NOT NULL)`);
+      ts INTEGER NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL, visitor TEXT NOT NULL)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS scans_day ON scans(day)`);
   }
 
@@ -67,7 +69,7 @@ export class QrLog {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/add") {
       const s = await request.json();
-      this.sql.exec("INSERT INTO scans VALUES (?, ?, ?, ?, ?)", s.ts, s.day, s.hour, s.visitor, s.country);
+      this.sql.exec("INSERT INTO scans VALUES (?, ?, ?, ?)", s.ts, s.day, s.hour, s.visitor);
       return new Response("ok");
     }
     if (url.pathname === "/stats") {
@@ -77,8 +79,6 @@ export class QrLog {
         days: all(`SELECT day, COUNT(*) AS scans, COUNT(DISTINCT visitor) AS people
                    FROM scans GROUP BY day ORDER BY day DESC`),
         hours: all(`SELECT hour, COUNT(*) AS scans FROM scans GROUP BY hour ORDER BY hour`),
-        countries: all(`SELECT country, COUNT(DISTINCT day || visitor) AS people
-                        FROM scans GROUP BY country ORDER BY people DESC LIMIT 10`),
       });
     }
     return new Response("not found", { status: 404 });
@@ -111,13 +111,11 @@ function statsPage(s) {
 </style></head><body>
 <h1>QR code scans: bwlight.show</h1>
 <p class="big">${s.total.people} <span>people</span> &nbsp; ${s.total.scans} <span>scans</span></p>
-<p class="note">People: different phones on the same night (one phone on two nights counts twice). Only phones count. Times are Langley time.</p>
+<p class="note">People: different phones on the same night (one phone on two nights counts twice). Only phones in Canada count. Times are Langley time.</p>
 <h2>By night</h2>
 ${table(["Night", "People", "Scans"], s.days.map((d) => [`${weekday(d.day)} ${d.day}`, d.people, d.scans]))}
 <h2>By hour (all nights)</h2>
 ${table(["Hour", "Scans"], s.hours.map((h) => [hourLabel(h.hour), h.scans]))}
-<h2>Top countries</h2>
-${table(["Country", "People"], s.countries.map((c) => [c.country, c.people]))}
 </body></html>`;
 }
 
@@ -141,7 +139,7 @@ export default {
       const { day, hour } = localDayHour(ts);
       const ip = request.headers.get("cf-connecting-ip") || "";
       const ua = request.headers.get("user-agent") || "";
-      const scan = { ts, day, hour, visitor: await visitorCode(day, ip, ua), country: request.cf?.country || "??" };
+      const scan = { ts, day, hour, visitor: await visitorCode(day, ip, ua) };
       ctx.waitUntil(log.fetch("https://log/add", { method: "POST", body: JSON.stringify(scan) }).catch(() => {}));
     }
 
